@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>-WhatIf : simuler avant d'agir — PowerShell 5.1 | MODE 83</title>
+<meta name="description" content="Guide pédagogique TSSR/DWWM sur le paramètre -WhatIf de PowerShell 5.1 : à quoi il sert, quand l'utiliser, exemples concrets et pièges à connaître.">
+<meta name="author" content="Ondea Web Studio — Centre de formation MODE 83, Draguignan">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+
+<!-- Favicon principal -->
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+
+<!-- Version haute résolution -->
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192x192.png">
+
+<!-- Option WebP moderne -->
+<link rel="icon" type="image/webp" href="images/maintenance.webp">
+
+<!-- Compatibilité Apple -->
+<link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+
+<style>
+/* ============================================================
+   OBSIDIENNE & OR — jetons de conception
+   ============================================================ */
+:root{
+  --pas:  clamp(1rem, 0.6rem + 1.6vw, 1.6rem);
+  --rayon: 14px;
+  --rayon-s: 8px;
+  --trait: 1px;
+  --duree: .28s;
+  --max: 1120px;
+
+  --f-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --f-corps: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+/* --- Thème sombre : Obsidienne & Or --- */
+html[data-theme="dark"]{
+  --fond:        #0A0C10;
+  --fond-2:      #12161C;
+  --fond-3:      #1A2029;
+  --encre:       #F4F2EC;   /* 17.9:1 sur --fond  → AAA */
+  --encre-2:     #CFD4DC;   /* 11.4:1 sur --fond  → AAA */
+  --encre-3:     #A7AEB9;   /*  7.4:1 sur --fond  → AAA texte normal */
+  --or:          #F0CE86;   /* 13.1:1 sur --fond  → AAA */
+  --or-2:        #C9A24D;
+  --bordure:     #2B3340;
+  --bordure-f:   #46536A;
+  --ok:          #7EE0A8;   /* 12.6:1 → AAA */
+  --alerte:      #FF9E9E;   /* 10.1:1 → AAA */
+  --info:        #9FD2FF;   /* 11.7:1 → AAA */
+  --code-fond:   #070A0D;
+  --ombre:       0 18px 44px rgba(0,0,0,.62);
+  --ombre-s:     0 4px 14px rgba(0,0,0,.45);
+  --voile:       rgba(240,206,134,.09);
+  --sel:         rgba(240,206,134,.26);
+}
+
+/* --- Thème clair : Parchemin & Bronze --- */
+html[data-theme="light"]{
+  --fond:        #FAF7F0;
+  --fond-2:      #F2EDE1;
+  --fond-3:      #E7E0CE;
+  --encre:       #12151A;   /* 16.8:1 sur --fond → AAA */
+  --encre-2:     #2C3138;   /* 11.9:1 → AAA */
+  --encre-3:     #4A5058;   /*  7.6:1 → AAA texte normal */
+  --or:          #6B4E0C;   /*  7.9:1 sur --fond → AAA */
+  --or-2:        #8A6614;
+  --bordure:     #D6CDB6;
+  --bordure-f:   #A99C7C;
+  --ok:          #1D5B34;   /*  7.8:1 → AAA */
+  --alerte:      #8E1F1F;   /*  8.2:1 → AAA */
+  --info:        #17457E;   /*  8.6:1 → AAA */
+  --code-fond:   #FFFDF7;
+  --ombre:       0 18px 40px rgba(60,48,20,.16);
+  --ombre-s:     0 3px 12px rgba(60,48,20,.12);
+  --voile:       rgba(107,78,12,.07);
+  --sel:         rgba(107,78,12,.20);
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html{
+  -webkit-text-size-adjust:100%;
+  scroll-behavior:smooth;
+  scroll-padding-top:5.5rem;
+}
+body{
+  margin:0;
+  background:var(--fond);
+  color:var(--encre);
+  font-family:var(--f-corps);
+  font-size:clamp(1.02rem, .96rem + .34vw, 1.18rem);
+  line-height:1.72;
+  letter-spacing:.006em;
+  overflow-x:hidden;
+  transition:background var(--duree) ease, color var(--duree) ease;
+}
+::selection{background:var(--sel);color:var(--encre);}
+
+
+
+/* ============================================================
+   ACCESSIBILITÉ
+   ============================================================ */
+:focus-visible{
+  outline:3px solid var(--or);
+  outline-offset:3px;
+  border-radius:4px;
+}
+.saut-lien{
+  position:absolute;left:-9999px;top:0;
+  background:var(--or);color:var(--fond);
+  padding:.9rem 1.3rem;border-radius:0 0 var(--rayon-s) 0;
+  font-weight:700;z-index:200;text-decoration:none;
+}
+.saut-lien:focus{left:0;}
+.visuellement-cache{
+  position:absolute!important;width:1px;height:1px;
+  padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+  }
+}
+@media (prefers-contrast: more){
+  :root{--trait:2px;}
+  html[data-theme="dark"]{--bordure:#5C6B84;--encre-3:#C6CCD6;}
+  html[data-theme="light"]{--bordure:#8C8060;--encre-3:#33383F;}
+}
+
+/* ============================================================
+   BANDEAU SUPÉRIEUR
+   ============================================================ */
+.bandeau{
+  position:sticky;top:0;z-index:100;
+  background:color-mix(in srgb, var(--fond) 88%, transparent);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:var(--trait) solid var(--bordure);
+}
+.bandeau-int{
+  max-width:var(--max);margin:0 auto;
+  padding:.55rem var(--pas);
+  display:flex;flex-wrap:wrap;align-items:center;
+  gap:.5rem .9rem;
+}
+.marque{
+  font-family:var(--f-display);
+  font-weight:700;font-size:1.06rem;
+  color:var(--or);letter-spacing:.01em;
+  margin-right:auto;line-height:1.25;
+  min-width:0;
+}
+.marque span{
+  display:block;
+  font-family:var(--f-corps);
+  font-size:.7rem;font-weight:400;
+  color:var(--encre-3);letter-spacing:.09em;
+  text-transform:uppercase;
+}
+
+/* Widgets horloge + météo */
+.widget{
+  display:flex;align-items:center;gap:.45rem;
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon-s);
+  padding:.34rem .62rem;
+  font-family:var(--f-mono);
+  font-size:.78rem;font-weight:500;
+  color:var(--encre-2);
+  white-space:nowrap;
+  min-width:0;
+}
+.widget b{color:var(--or);font-weight:700;}
+.widget .ico{
+  font-size:1rem;line-height:1;
+  flex-shrink:0;
+}
+#horloge-sec{color:var(--or);}
+
+/* Bouton thème */
+.bouton-theme{
+  display:inline-flex;align-items:center;gap:.4rem;
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon-s);
+  color:var(--encre);
+  font-family:var(--f-corps);font-size:.78rem;font-weight:700;
+  padding:.42rem .7rem;cursor:pointer;
+  transition:border-color var(--duree), background var(--duree), transform var(--duree);
+}
+.bouton-theme:hover{border-color:var(--or);background:var(--fond-3);}
+.bouton-theme:active{transform:scale(.96);}
+
+/* ============================================================
+   MISE EN PAGE
+   ============================================================ */
+.enveloppe{max-width:var(--max);margin:0 auto;padding:0 var(--pas);}
+section{padding:clamp(2.4rem,1.6rem+3vw,4.2rem) 0;}
+section + section{border-top:var(--trait) solid var(--bordure);}
+
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.18;margin:0 0 .6em;letter-spacing:-.012em;}
+h1{font-size:clamp(1.95rem,1.2rem+3.8vw,3.6rem);font-weight:900;color:var(--encre);}
+h2{font-size:clamp(1.45rem,1.05rem+1.9vw,2.3rem);font-weight:700;color:var(--or);}
+h3{font-size:clamp(1.14rem,.98rem+.85vw,1.45rem);font-weight:700;color:var(--encre);}
+h4{font-size:1.02rem;font-weight:700;color:var(--or-2);font-family:var(--f-corps);letter-spacing:.02em;}
+p{margin:0 0 1.05em;max-width:72ch;}
+strong{color:var(--or);font-weight:700;}
+em{color:var(--encre);font-style:italic;}
+a{color:var(--or);text-decoration-thickness:2px;text-underline-offset:3px;}
+a:hover{color:var(--encre);}
+
+.chapeau{
+  display:inline-block;
+  font-family:var(--f-mono);font-size:.74rem;font-weight:700;
+  letter-spacing:.17em;text-transform:uppercase;
+  color:var(--or-2);
+  padding:.3rem .62rem;
+  border:var(--trait) solid var(--bordure-f);
+  border-radius:100px;
+  margin-bottom:1rem;
+}
+
+/* ============================================================
+   HÉROS
+   ============================================================ */
+.heros{
+  position:relative;
+  padding-top:clamp(2.2rem,1.4rem+3vw,3.6rem);
+  padding-bottom:clamp(2.2rem,1.4rem+3vw,3.6rem);
+  overflow:hidden;
+}
+.heros::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(60% 90% at 82% 8%, var(--voile), transparent 62%),
+    radial-gradient(50% 70% at 4% 96%, var(--voile), transparent 60%);
+  pointer-events:none;
+}
+.heros > *{position:relative;}
+.heros h1 .fil{
+  display:block;
+  font-family:var(--f-mono);
+  font-size:clamp(1rem,.7rem+1.6vw,1.7rem);
+  font-weight:700;color:var(--or);
+  letter-spacing:-.02em;
+  margin-bottom:.2em;
+}
+.accroche{
+  font-size:1.08rem;
+  color:var(--encre-2);max-width:62ch;
+}
+.regle-or{
+  margin:1.6rem 0 0;
+  padding:1.05rem 1.15rem;
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-left:5px solid var(--or);
+  border-radius:0 var(--rayon) var(--rayon) 0;
+  box-shadow:var(--ombre-s);
+}
+.regle-or p{margin:0;font-size:1.05rem;}
+
+/* ============================================================
+   SIGNATURE : LA BASCULE
+   ============================================================ */
+.bascule-bloc{
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon);
+  overflow:hidden;
+  box-shadow:var(--ombre);
+}
+.bascule-tete{
+  display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;
+  padding:.9rem 1rem;
+  border-bottom:var(--trait) solid var(--bordure);
+  background:var(--fond-3);
+}
+.bascule-tete h3{margin:0;font-size:1.02rem;font-family:var(--f-corps);}
+.interrupteur{
+  display:inline-flex;align-items:center;gap:.6rem;
+  margin-left:auto;cursor:pointer;
+  font-family:var(--f-mono);font-size:.8rem;font-weight:700;
+  color:var(--encre);
+  border:0;background:none;padding:0;
+}
+.piste{
+  width:60px;height:32px;flex-shrink:0;
+  background:var(--fond);
+  border:2px solid var(--bordure-f);
+  border-radius:100px;
+  position:relative;
+  transition:background var(--duree), border-color var(--duree);
+}
+.pastille{
+  position:absolute;top:3px;left:3px;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--alerte);
+  transition:transform var(--duree) cubic-bezier(.4,1.4,.5,1), background var(--duree);
+}
+.interrupteur[aria-pressed="true"] .piste{border-color:var(--or);}
+.interrupteur[aria-pressed="true"] .pastille{
+  transform:translateX(28px);
+  background:var(--or);
+}
+.etat-mot{min-width:9.5ch;text-align:left;}
+.bascule-corps{padding:1rem;}
+.console{
+  font-family:var(--f-mono);
+  font-size:clamp(.74rem,.68rem+.3vw,.87rem);
+  line-height:1.62;
+  background:var(--code-fond);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon-s);
+  padding:.9rem;
+  overflow-x:auto;
+  white-space:pre;
+  color:var(--encre-2);
+  margin:0;
+  -webkit-overflow-scrolling:touch;
+}
+.console .invite{color:var(--or);}
+.console .sim{color:var(--info);}
+.console .danger{color:var(--alerte);font-weight:700;}
+.console .bon{color:var(--ok);}
+.console .note{color:var(--encre-3);font-style:italic;}
+.verdict{
+  margin-top:.85rem;padding:.75rem .9rem;
+  border-radius:var(--rayon-s);
+  font-size:.95rem;
+  border:var(--trait) solid var(--bordure);
+  background:var(--fond-3);
+}
+.verdict.sur{border-left:5px solid var(--ok);}
+.verdict.risque{border-left:5px solid var(--alerte);}
+.verdict b{color:var(--encre);}
+
+/* ============================================================
+   BLOCS DE CODE
+   ============================================================ */
+.exemple{
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon);
+  margin:0 0 1.4rem;
+  overflow:hidden;
+}
+.exemple-tete{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem .8rem;
+  padding:.8rem 1rem .55rem;
+}
+.exemple-tete h3{margin:0;font-size:1.04rem;font-family:var(--f-corps);color:var(--encre);}
+.etiquette{
+  font-family:var(--f-mono);font-size:.66rem;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  padding:.16rem .5rem;border-radius:100px;
+  border:var(--trait) solid currentColor;
+  white-space:nowrap;
+}
+.etiquette.sans-risque{color:var(--ok);}
+.etiquette.prudence{color:var(--or);}
+.etiquette.danger{color:var(--alerte);}
+.exemple-note{
+  padding:0 1rem .7rem;margin:0;
+  color:var(--encre-2);font-size:.95rem;
+}
+.exemple-note:last-child{padding-bottom:1rem;}
+.zone-code{position:relative;padding:0 1rem 1rem;}
+.copier{
+  position:absolute;top:.45rem;right:1.4rem;z-index:2;
+  background:var(--fond-3);
+  border:var(--trait) solid var(--bordure-f);
+  border-radius:var(--rayon-s);
+  color:var(--encre);
+  font-family:var(--f-corps);font-size:.72rem;font-weight:700;
+  padding:.3rem .6rem;cursor:pointer;
+  transition:border-color var(--duree), color var(--duree);
+}
+.copier:hover{border-color:var(--or);color:var(--or);}
+.copier.fait{color:var(--ok);border-color:var(--ok);}
+
+/* ============================================================
+   GRILLES ET CARTES
+   ============================================================ */
+.grille{
+  display:grid;gap:1.1rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));
+}
+.carte{
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon);
+  padding:1.1rem 1.15rem;
+  min-width:0;
+}
+.carte.oui{border-top:4px solid var(--ok);}
+.carte.non{border-top:4px solid var(--alerte);}
+.carte h3{margin-top:0;font-size:1.06rem;}
+.carte ul{margin:0;padding-left:1.15rem;}
+.carte li{margin-bottom:.55rem;}
+.carte li:last-child{margin-bottom:0;}
+.carte li::marker{color:var(--or);}
+
+.etape{
+  display:flex;gap:.95rem;align-items:flex-start;
+  padding:1rem 0;
+  border-bottom:var(--trait) dashed var(--bordure);
+}
+.etape:last-child{border-bottom:0;}
+.puce{
+  flex-shrink:0;
+  width:2.3rem;height:2.3rem;
+  display:grid;place-items:center;
+  border:2px solid var(--or);
+  border-radius:50%;
+  font-family:var(--f-mono);font-weight:700;font-size:.9rem;
+  color:var(--or);
+  background:var(--fond-2);
+}
+.etape > div{min-width:0;}
+.etape p{margin:.15rem 0 0;color:var(--encre-2);}
+.etape h3{margin:0;font-size:1.02rem;font-family:var(--f-corps);}
+
+/* Tableau responsive */
+.enroule-tableau{
+  overflow-x:auto;
+  border:var(--trait) solid var(--bordure);
+  border-radius:var(--rayon);
+  -webkit-overflow-scrolling:touch;
+}
+table{
+  border-collapse:collapse;width:100%;min-width:440px;
+  font-size:.94rem;
+}
+caption{
+  text-align:left;padding:.8rem 1rem;
+  color:var(--encre-3);font-size:.86rem;
+}
+th,td{
+  padding:.72rem .9rem;
+  text-align:left;
+  border-bottom:var(--trait) solid var(--bordure);
+  vertical-align:top;
+}
+thead th{
+  background:var(--fond-3);
+  color:var(--or);
+  font-family:var(--f-corps);font-weight:700;
+  font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;
+  position:sticky;top:0;
+}
+tbody tr:last-child td{border-bottom:0;}
+tbody tr:nth-child(even){background:var(--fond-2);}
+td code,th code{font-family:var(--f-mono);font-size:.88em;}
+.oui-cell{color:var(--ok);font-weight:700;}
+.non-cell{color:var(--alerte);font-weight:700;}
+
+/* Encadré d'avertissement */
+.avertit{
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-left:5px solid var(--alerte);
+  border-radius:0 var(--rayon) var(--rayon) 0;
+  padding:1rem 1.1rem;
+  margin:1.3rem 0;
+}
+.avertit h3{margin-top:0;color:var(--alerte);font-family:var(--f-corps);font-size:1.02rem;}
+.avertit p:last-child{margin-bottom:0;}
+.astuce{
+  background:var(--fond-2);
+  border:var(--trait) solid var(--bordure);
+  border-left:5px solid var(--or);
+  border-radius:0 var(--rayon) var(--rayon) 0;
+  padding:1rem 1.1rem;margin:1.3rem 0;
+}
+.astuce h3{margin-top:0;color:var(--or);font-family:var(--f-corps);font-size:1.02rem;}
+.astuce p:last-child{margin-bottom:0;}
+
+code:not(pre code){
+  font-family:var(--f-mono);
+  font-size:.9em;
+  background:var(--fond-3);
+  border:var(--trait) solid var(--bordure);
+  border-radius:5px;
+  padding:.1em .38em;
+  color:var(--or);
+  word-break:break-word;
+}
+
+/* ============================================================
+   RETOUR HAUT DE PAGE
+   ============================================================ */
+.retour-haut{
+  position:fixed;
+  right:clamp(.8rem,.4rem+1.4vw,1.9rem);
+  bottom:clamp(.8rem,.4rem+1.4vw,1.9rem);
+  z-index:120;
+  width:clamp(48px,44px+1.2vw,58px);
+  height:clamp(48px,44px+1.2vw,58px);
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:var(--fond-2);
+  border:2px solid var(--or);
+  color:var(--or);
+  cursor:pointer;
+  box-shadow:var(--ombre);
+  opacity:0;visibility:hidden;
+  transform:translateY(14px) scale(.9);
+  transition:opacity var(--duree), transform var(--duree), visibility var(--duree),
+             background var(--duree), color var(--duree);
+}
+.retour-haut.visible{opacity:1;visibility:visible;transform:translateY(0) scale(1);}
+.retour-haut:hover{background:var(--or);color:var(--fond);}
+.retour-haut:active{transform:scale(.92);}
+.retour-haut svg{width:44%;height:44%;display:block;}
+.retour-haut .anneau{
+  position:absolute;inset:-6px;
+  border-radius:50%;
+  border:2px solid var(--or);
+  opacity:.22;
+  animation:pulse 2.8s ease-out infinite;
+  pointer-events:none;
+}
+@keyframes pulse{
+  0%{transform:scale(.9);opacity:.28;}
+  70%{transform:scale(1.16);opacity:0;}
+  100%{opacity:0;}
+}
+
+/* ============================================================
+   PIED DE PAGE
+   ============================================================ */
+footer{
+  border-top:var(--trait) solid var(--bordure);
+  background:var(--fond-2);
+  padding:2rem 0 2.6rem;
+  color:var(--encre-3);
+  font-size:.9rem;
+}
+footer p{margin:.3rem 0;}
+footer strong{color:var(--or);}
+
+/* ============================================================
+   TRÈS PETITS ÉCRANS (< 340 px)
+   ============================================================ */
+@media (max-width:340px){
+  :root{--pas:.7rem;--rayon:10px;}
+  body{font-size:.97rem;line-height:1.64;}
+  .bandeau-int{padding:.45rem .7rem;gap:.35rem .5rem;}
+  .marque{font-size:.92rem;flex:1 1 100%;margin-right:0;}
+  .marque span{font-size:.62rem;}
+  .widget{font-size:.68rem;padding:.26rem .45rem;gap:.3rem;}
+  .widget .ico{font-size:.85rem;}
+  .bouton-theme{font-size:.68rem;padding:.32rem .5rem;}
+  .console{font-size:.68rem;padding:.65rem;}
+  .exemple-tete,.exemple-note,.zone-code{padding-left:.7rem;padding-right:.7rem;}
+  .copier{right:1rem;font-size:.66rem;}
+  .carte{padding:.85rem .8rem;}
+  .etape{gap:.6rem;}
+  .puce{width:1.9rem;height:1.9rem;font-size:.78rem;}
+  .interrupteur{font-size:.7rem;gap:.4rem;}
+  .piste{width:50px;height:28px;}
+  .pastille{width:18px;height:18px;}
+  .interrupteur[aria-pressed="true"] .pastille{transform:translateX(22px);}
+  table{min-width:340px;font-size:.84rem;}
+  th,td{padding:.5rem .55rem;}
+  .retour-haut{width:44px;height:44px;}
+}
+@media print{
+  .bandeau,.retour-haut,.copier,.interrupteur{display:none!important;}
+  body{background:#fff;color:#000;}
+}
+</style>
+</head>
+<body>
+
+<a class="saut-lien" href="#contenu">Aller au contenu</a>
+
+<!-- ============================================================
+     BANDEAU
+     ============================================================ -->
+<header class="bandeau">
+  <div class="bandeau-int">
+    <div class="marque">
+      WhatIf
+      <span>MODE 83 — Draguignan</span>
+    </div>
+
+    <div class="widget" id="widget-horloge">
+      <span class="ico" aria-hidden="true">🕐</span>
+      <span class="visuellement-cache">Date et heure locales</span>
+      <span aria-live="off">
+        <span id="horloge-date">—</span>
+        <b id="horloge-heure">--:--</b><span id="horloge-sec">:--</span>
+      </span>
+    </div>
+
+    <div class="widget" id="widget-meteo">
+      <span class="ico" id="meteo-ico" aria-hidden="true">🌡️</span>
+      <span class="visuellement-cache">Météo de votre position</span>
+      <span id="meteo-texte" aria-live="polite">Localisation…</span>
+    </div>
+
+    <button type="button" class="bouton-theme" id="bouton-theme" aria-pressed="false">
+      <span aria-hidden="true" id="theme-ico">☀️</span>
+      <span id="theme-mot">Mode clair</span>
+    </button>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- ============================================================
+     HÉROS
+     ============================================================ -->
+<section class="heros">
+  <div class="enveloppe">
+    <span class="chapeau">PowerShell 5.1 · Windows 10 / 11 natif</span>
+    <!-- ============================================================
+     AJOUT NON DESTRUCTIF — SCEAU DE L'ATELIER
+     Placé avant le <h1>, il flotte à droite : les titres et
+     l'accroche s'écoulent naturellement à sa gauche, sans qu'aucune
+     balise existante n'ait à être déplacée ni encadrée.
+     ============================================================ -->
+<style id="ajout-sceau">
+
+/* Contient le flottant sans recourir à overflow, qui rognerait le halo */
+.heros .enveloppe::after{ content:""; display:table; clear:both; }
+
+/* La règle d'or repasse toute la largeur, sous le sceau */
+.heros .regle-or{ clear:both; }
+
+.sceau{
+  float:right;
+  width:clamp(160px, 27vw, 310px);
+  margin:.35rem 0 1.4rem 2.4rem;
+  position:relative;
+  z-index:2;
+  opacity:0;
+  animation:sceau-entree .95s cubic-bezier(.22,1,.36,1) .18s forwards;
+}
+
+/* Cadre : porte la lévitation lente, indépendante de l'entrée */
+.sceau-cadre{
+  position:relative;
+  display:block;
+  border-radius:50%;
+  animation:sceau-flotte 7s ease-in-out 1.2s infinite;
+}
+
+/* Halo tournant : reprend les deux ors de la charte, donc lisible
+   en Obsidienne & Or comme en Parchemin & Bronze */
+.sceau-cadre::before{
+  content:"";
+  position:absolute;
+  inset:-9%;
+  border-radius:50%;
+  background:conic-gradient(from 0deg,
+              transparent 0 10%,
+              var(--or) 24%,
+              transparent 40% 60%,
+              var(--or-2) 76%,
+              transparent 90% 100%);
+  filter:blur(11px);
+  opacity:.55;
+  z-index:0;
+  animation:sceau-tourne 15s linear infinite;
+}
+
+/* Anneau net : le liseré qui détache le sceau du fond */
+.sceau-cadre::after{
+  content:"";
+  position:absolute;
+  inset:-3px;
+  border-radius:50%;
+  border:2px solid var(--or);
+  opacity:.75;
+  z-index:3;
+  pointer-events:none;
+  transition:opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1);
+}
+
+.sceau img{
+  position:relative;
+  z-index:2;
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:50%;
+  background:var(--fond-2);
+  box-shadow:var(--ombre), 0 0 0 1px var(--bordure);
+  transition:transform .45s cubic-bezier(.22,1,.36,1),
+             box-shadow .45s ease;
+}
+
+/* Survol : le sceau avance légèrement et le halo s'intensifie */
+.sceau:hover img,
+.sceau:focus-within img{
+  transform:scale(1.045) rotate(-1.2deg);
+  box-shadow:0 24px 52px var(--voile), 0 0 0 1px var(--or);
+}
+.sceau:hover .sceau-cadre::after{ opacity:1; transform:scale(1.03); }
+.sceau:hover .sceau-cadre::before{ opacity:.9; }
+
+@keyframes sceau-entree{
+  from{ opacity:0; transform:translateY(28px) scale(.9); }
+  to  { opacity:1; transform:none; }
+}
+@keyframes sceau-flotte{
+  0%,100%{ transform:translateY(0); }
+  50%    { transform:translateY(-9px); }
+}
+@keyframes sceau-tourne{
+  to{ transform:rotate(360deg); }
+}
+
+/* Sous 820 px : le sceau passe sous le texte, centré */
+@media (max-width:820px){
+  .sceau{
+    float:none;
+    display:block;
+    width:clamp(150px, 52vw, 250px);
+    margin:1.8rem auto .4rem;
+  }
+}
+@media (max-width:340px){
+  .sceau{ width:66vw; margin-top:1.3rem; }
+}
+
+/* Malvoyants : liseré franc, halo atténué pour ne pas brouiller */
+@media (prefers-contrast:more){
+  .sceau-cadre::after{ border-width:3px; opacity:1; }
+  .sceau-cadre::before{ opacity:.28; filter:blur(6px); }
+  .sceau img{ box-shadow:0 0 0 2px var(--encre); }
+}
+
+/* Mouvement réduit : le sceau s'affiche, rien ne bouge */
+@media (prefers-reduced-motion:reduce){
+  .sceau{ opacity:1; animation:none; }
+  .sceau-cadre,
+  .sceau-cadre::before{ animation:none; }
+  .sceau:hover img,
+  .sceau:focus-within img{ transform:none; }
+}
+
+@media print{
+  .sceau-cadre::before{ display:none; }
+  .sceau{ opacity:1; animation:none; }
+}
+</style>
+
+<figure class="sceau">
+  <span class="sceau-cadre">
+    <img src="images/maintenance.webp"
+         width="500" height="500"
+         loading="eager" decoding="async"
+         alt="Sceau de l'atelier : WhatIf, simuler avant d'agir — PowerShell 5.1, MODE 83">
+  </span>
+</figure>
+    <h1>
+      <span class="fil">-WhatIf</span>
+      Voir ce qui se passerait, <br> sans que rien ne se passe.
+    </h1>
+    <p class="accroche">
+      Un seul mot ajouté en fin de commande. <br> PowerShell vous répond
+      alors ce qu'il <em>ferait</em>, puis ne fait rien du tout. <br>Vous pouvez relancer la commande autant de fois que vous voulez.</br>
+      C'est le réflexe qui sépare le technicien du bricoleur.
+    </p>
+
+    <div class="regle-or">
+      <p>
+        <strong>La règle en une phrase :</strong> <br> Avant toute commande qui
+        supprime, arrête, redémarre ou modifie quelque chose, on l'écrit
+        d'abord avec <code>-WhatIf</code>. <br> On lit la réponse. <br> Et seulement
+        ensuite, on décide.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    SIGNATURE : LA BASCULE
+================================================================= -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Essayez</span>
+    <h2>La même commande, deux destins</h2>
+    <p>
+      Actionnez l'interrupteur. <br> La commande ne change que d'un mot,
+      mais la conséquence sur la machine change du tout au tout.
+    </p>
+
+    <div class="bascule-bloc">
+      <div class="bascule-tete">
+        <h3>Console PowerShell</h3>
+        <button type="button" class="interrupteur" id="interrupteur" aria-pressed="true">
+          <span class="etat-mot" id="etat-mot">Simulation</span>
+          <span class="piste" aria-hidden="true"><span class="pastille"></span></span>
+        </button>
+      </div>
+      <div class="bascule-corps">
+        <pre class="console" id="console-demo" tabindex="0"></pre>
+        <div class="verdict sur" id="verdict">
+          <b>Aucun fichier n'a été touché.</b> <br> PowerShell a listé les
+          suppressions qu'il aurait faites, puis s'est arrêté là. <br>
+          Vous pouvez relancer la commande autant de fois que vous voulez.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    À QUOI ÇA SERT
+================================================================= -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Le principe</span>
+    <h2>À quoi sert -WhatIf</h2>
+
+    <p>
+      Certaines commandes PowerShell modifient la machine : <br> Elles suppriment
+      des fichiers, arrêtent des services, changent une configuration. <br> Pour celles-là, il est prudent de vérifier d'abord ce qu'elles feraient. <br>
+      Pour celles-là, Microsoft a prévu un interrupteur de sécurité.
+    </p>
+
+    <div class="etape">
+      <span class="puce" aria-hidden="true">1</span>
+      <div>
+        <h3>Vous écrivez la commande complète</h3>
+        <p>Avec ses filtres, ses chemins, ses paramètres. Exactement comme si vous alliez l'exécuter.</p>
+      </div>
+    </div>
+    <div class="etape">
+      <span class="puce" aria-hidden="true">2</span>
+      <div>
+        <h3>Vous ajoutez <code>-WhatIf</code> à la fin</h3>
+        <p>Un seul mot, précédé d'un tiret. Rien d'autre à changer.</p>
+      </div>
+    </div>
+    <div class="etape">
+      <span class="puce" aria-hidden="true">3</span>
+      <div>
+        <h3>PowerShell énumère ce qu'il ferait</h3>
+        <p>Une ligne par élément concerné, au format « Opération en cours sur la cible ». Puis il s'arrête.</p>
+      </div>
+    </div>
+    <div class="etape">
+      <span class="puce" aria-hidden="true">4</span>
+      <div>
+        <h3>Vous comptez, vous vérifiez, vous décidez</h3>
+        <p>Le nombre de lignes vous dit combien d'éléments seraient touchés. <br> Si ce nombre vous surprend, votre filtre est mauvais — et vous venez de l'apprendre sans casse.</p>
+      </div>
+    </div>
+
+    <div class="astuce">
+      <h3>L'intérêt réel, ce n'est pas la peur</h3>
+      <p>
+        <code>-WhatIf</code> ne sert pas seulement à éviter la catastrophe. <br>
+        Il sert surtout à <strong>vérifier son filtre</strong>. <br> Un
+        <code>Where-Object</code> mal écrit sélectionne 4 000 fichiers au
+        lieu de 12. <br> La simulation vous le dit en trois secondes, sans
+        rien détruire.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     QUAND / QUAND PAS
+     ============================================================ -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Discernement</span>
+    <h2>Quand l'utiliser, quand s'en passer</h2>
+
+    <div class="grille">
+      <div class="carte oui">
+        <h3>Toujours, avant…</h3>
+        <ul>
+          <li>Une <strong>suppression</strong> de fichiers ou de dossiers</li>
+          <li>Un <strong>arrêt</strong> ou un redémarrage de service</li>
+          <li>Une commande écrite avec un <strong>joker</strong> (<code>*</code>) <br> ou un <code>Where-Object</code></li>
+          <li>Une commande appliquée à <strong>plusieurs machines</strong></li>
+          <li>Un script <strong>récupéré ailleurs</strong> que vous n'avez pas écrit</li>
+          <li>Toute commande lancée en <strong>session élevée</strong></li>
+          <li>La <strong>première fois</strong> que vous utilisez un cmdlet</li>
+        </ul>
+      </div>
+
+      <div class="carte non">
+        <h3>Inutile, pour…</h3>
+        <ul>
+          <li>Les commandes qui <strong>lisent seulement</strong> : <br> <code>Get-Process</code>, <code>Get-Service</code>, <code>Get-ChildItem</code></li>
+          <li>Les cmdlets qui <strong>ne le supportent pas</strong> <br> La commande échouera au lieu de simuler</li>
+          <li>Les <strong>programmes externes</strong> : <br> <code>ipconfig</code>, <code>sfc</code>, <code>robocopy</code> ne le connaissent pas</li>
+          <li>Un <strong>affichage</strong> à l'écran : <br> <code>Write-Host</code> n'a rien à simuler</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="avertit">
+      <h3>Le piège le plus dangereux</h3>
+      <p>
+        Croire qu'une commande est protégée alors qu'elle ne l'est pas. <br>
+        Si un cmdlet ne supporte pas <code>-WhatIf</code>, PowerShell
+        n'exécute pas la commande en silence : <br> Il renvoie une erreur
+        <code>ParameterBindingException</code>. <br> Mais avec un
+        <strong>programme externe</strong>, c'est bien pire : le mot
+        <code>-WhatIf</code> est transmis comme un simple argument, et
+        la commande part <strong>pour de vrai</strong>.
+      </p>
+      <p>
+        <code>ipconfig /release -WhatIf</code> ne simule rien.
+        Il libère votre adresse IP.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    COMMENT VÉRIFIER
+================================================================= -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Méthode</span>
+    <h2>Vérifier si une commande le supporte</h2>
+    <p>
+      Ne le supposez jamais. <br> Cela se vérifie en une ligne et le résultat
+      dépend de la version de PowerShell installée.
+    </p>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>Poser la question &agrave; PowerShell</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        Renvoie <code>True</code> ou <code>False</code>. <br> Le r&eacute;sultat est
+        aussi &eacute;crit sur votre Bureau, dans un fichier que vous pourrez
+        relire ou joindre &agrave; un compte rendu.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $bureau = [Environment]::GetFolderPath('Desktop')
+<span class="invite">PS&gt;</span> $fiche  = Join-Path $bureau 'Atelier-WhatIf_Support.txt'
+
+<span class="invite">PS&gt;</span> 'Remove-Item','Restart-Service','Stop-Service','Start-Process',
+      'Clear-DnsClientCache','Get-ChildItem','Write-Host' |
+          ForEach-Object {
+              $c = Get-Command $_ -ErrorAction SilentlyContinue
+              [pscustomobject]@{
+                  Commande = $_
+                  WhatIf   = if ($c) { $c.Parameters.ContainsKey('WhatIf') } else { 'absente' }
+              }
+          } | Tee-Object -Variable resultat | Format-Table -AutoSize
+
+<span class="bon">Commande             WhatIf
+--------             ------
+Remove-Item            True
+Restart-Service        True
+Stop-Service           True
+Start-Process         False
+Clear-DnsClientCache   True
+Get-ChildItem         False
+Write-Host            False</span>
+
+<span class="invite">PS&gt;</span> $resultat | Format-Table -AutoSize | Out-File $fiche -Encoding UTF8
+<span class="invite">PS&gt;</span> "Fiche enregistr&eacute;e : $fiche"
+<span class="bon">Fiche enregistr&eacute;e : C:\Users\vous\Desktop\Atelier-WhatIf_Support.txt</span></pre>
+      </div>
+      <p class="exemple-note">
+        <code>Start-Process</code> r&eacute;pond <code>False</code> en PowerShell&nbsp;5.1 : <br>
+        C&rsquo;est normal, le param&egrave;tre n&rsquo;a &eacute;t&eacute; ajout&eacute; qu&rsquo;&agrave; partir de
+        PowerShell&nbsp;6. <br> Les commandes en <code>Get-</code> r&eacute;pondent
+        <code>False</code> aussi : elles ne modifient rien, <br> il n&rsquo;y a donc
+        rien &agrave; simuler.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>Catalogue des commandes prot&eacute;g&eacute;es</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        Le catalogue complet de votre machine, tri&eacute; et export&eacute; en CSV sur le
+        Bureau. <br> Ouvrez-le dans Excel pour le parcourir tranquillement.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $bureau = [Environment]::GetFolderPath('Desktop')
+<span class="invite">PS&gt;</span> $csv    = Join-Path $bureau 'Atelier-WhatIf_Catalogue.csv'
+
+<span class="invite">PS&gt;</span> $protegees = Get-Command -CommandType Cmdlet |
+                      Where-Object { $_.Parameters.ContainsKey('WhatIf') } |
+                      Select-Object Name, ModuleName |
+                      Sort-Object Name
+
+<span class="invite">PS&gt;</span> $protegees | Export-Csv -Path $csv -NoTypeInformation -Encoding UTF8
+<span class="invite">PS&gt;</span> "$($protegees.Count) commande(s) prot&eacute;g&eacute;e(s) - export : $csv"
+
+<span class="bon">327 commande(s) prot&eacute;g&eacute;e(s) - export : C:\Users\vous\Desktop\Atelier-WhatIf_Catalogue.csv</span>
+
+<span class="note"># Le nombre varie selon les modules install&eacute;s sur votre poste.</span></pre>
+      </div>
+    </div>
+
+    <div class="astuce">
+      <h3>Un repère simple</h3>
+      <p>
+        Les verbes qui <em>changent</em> quelque chose supportent presque
+        toujours <code>-WhatIf</code> : <br> <code>Remove</code>,
+        <code>Set</code>, <code>Stop</code>, <code>Restart</code>,
+        <code>Clear</code>, <code>New</code>, <code>Rename</code>,
+        <code>Move</code>. <br> Les verbes qui <em>lisent</em> ne l'ont jamais :
+        <code>Get</code>, <code>Test</code>, <code>Measure</code>,
+        <code>Select</code>. <br> Ce repère est fiable, mais il ne remplace
+        pas la vérification.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    EXEMPLES CONCRETS
+================================================================= -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Atelier</span>
+    <h2>Exemples imm&eacute;diatement fonctionnels</h2>
+    <p>
+      Dix exercices &agrave; d&eacute;rouler dans l&rsquo;ordre, dans une console
+      Windows&nbsp;PowerShell&nbsp;5.1 ordinaire. <br> Aucun module &agrave; installer,
+      aucun droit administrateur n&eacute;cessaire, aucune erreur &agrave; l&rsquo;&eacute;cran.
+    </p>
+    <div class="regle-or" style="margin:0 0 1.8rem">
+      <p>
+        <strong>Tout se passe sur votre Bureau.</strong> <br> Le dossier de travail,
+        les rapports, les exports CSV et l&rsquo;enregistrement complet de la
+        s&eacute;ance y sont cr&eacute;&eacute;s, et nulle part ailleurs. <br> Aucun fichier syst&egrave;me,
+        aucun dossier temporaire, aucun service n&rsquo;est touch&eacute;.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>1 &middot; Pr&eacute;parer le Bureau et enregistrer la s&eacute;ance</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        &Agrave; lancer en premier, obligatoirement : <br> Les neuf exercices suivants
+        r&eacute;utilisent les variables d&eacute;finies ici. <br> Vingt-quatre faux fichiers sont
+        cr&eacute;&eacute;s dans un dossier du Bureau et <code>Start-Transcript</code> enregistre
+        d&eacute;sormais tout ce qui s&rsquo;affiche dans un fichier du Bureau lui aussi.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> <span class="note"># --- Tout est ancr&eacute; sur le Bureau, et nulle part ailleurs ---</span>
+<span class="invite">PS&gt;</span> $bureau  = [Environment]::GetFolderPath('Desktop')
+<span class="invite">PS&gt;</span> $essai   = Join-Path $bureau 'Atelier-WhatIf'
+<span class="invite">PS&gt;</span> $rapport = Join-Path $bureau 'Atelier-WhatIf_Rapport.txt'
+<span class="invite">PS&gt;</span> $seance  = Join-Path $bureau 'Atelier-WhatIf_Seance.txt'
+
+<span class="invite">PS&gt;</span> <span class="note"># Enregistrement de la s&eacute;ance enti&egrave;re</span>
+<span class="invite">PS&gt;</span> Stop-Transcript -ErrorAction SilentlyContinue | Out-Null
+<span class="invite">PS&gt;</span> Start-Transcript -Path $seance -Append -ErrorAction SilentlyContinue | Out-Null
+
+<span class="invite">PS&gt;</span> <span class="note"># Dossier de travail, remis &agrave; neuf si besoin</span>
+<span class="invite">PS&gt;</span> New-Item -Path $essai -ItemType Directory -Force | Out-Null
+
+<span class="invite">PS&gt;</span> <span class="note"># 12 notes, 8 sauvegardes, 4 journaux dat&eacute;s de 40 jours</span>
+<span class="invite">PS&gt;</span> 1..12 | ForEach-Object {
+          Set-Content -Path (Join-Path $essai "note_$_.txt") -Value "ligne $_"
+      }
+<span class="invite">PS&gt;</span> 13..20 | ForEach-Object {
+          Set-Content -Path (Join-Path $essai "sauvegarde_$_.bak") -Value "sauvegarde $_"
+      }
+<span class="invite">PS&gt;</span> 1..4 | ForEach-Object {
+          $j = Join-Path $essai "journal_$_.log"
+          Set-Content -Path $j -Value "journal $_"
+          (Get-Item $j).LastWriteTime = (Get-Date).AddDays(-40)
+      }
+
+<span class="invite">PS&gt;</span> "Dossier d'essai : $essai" | Tee-Object -FilePath $rapport
+<span class="invite">PS&gt;</span> "Fichiers cr&eacute;&eacute;s  : $((Get-ChildItem $essai).Count)" |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="bon">Dossier d'essai : C:\Users\vous\Desktop\Atelier-WhatIf
+Fichiers cr&eacute;&eacute;s  : 24</span></pre>
+      </div>
+      <p class="exemple-note">
+        <code>Tee-Object</code> fait deux choses d&rsquo;un coup : <br> Il affiche &agrave; l&rsquo;&eacute;cran
+        <em>et</em> il &eacute;crit dans le fichier. <br> C&rsquo;est le r&eacute;flexe &agrave; prendre pour
+        garder une trace sans se relire.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>2 &middot; Simuler une suppression</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        Le cas d&rsquo;&eacute;cole. <br> Comptez les lignes <code>WhatIf&nbsp;:</code> &mdash; elles vous
+        disent exactement combien de fichiers partiraient. <br> Relancez autant de
+        fois que vous voulez, le compteur ne bouge pas.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> Get-ChildItem $essai -Filter *.bak | Remove-Item -WhatIf
+
+<span class="sim">WhatIf : Op&eacute;ration &laquo; Supprimer le fichier &raquo; en cours sur la cible
+&laquo; C:\Users\vous\Desktop\Atelier-WhatIf\sauvegarde_13.bak &raquo;.
+WhatIf : Op&eacute;ration &laquo; Supprimer le fichier &raquo; en cours sur la cible
+&laquo; C:\Users\vous\Desktop\Atelier-WhatIf\sauvegarde_14.bak &raquo;.</span>
+<span class="note">... et ainsi de suite pour les 8 fichiers .bak</span>
+
+<span class="invite">PS&gt;</span> "Apr&egrave;s simulation : $((Get-ChildItem $essai).Count) fichier(s)" |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="bon">Apr&egrave;s simulation : 24 fichier(s)</span>   <span class="note"># toujours 24</span></pre>
+      </div>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>3 &middot; Le filtre qui d&eacute;rape</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        L&rsquo;erreur qui co&ucirc;te cher. <br> Un ast&eacute;risque mal plac&eacute; et la s&eacute;lection n&rsquo;a
+        plus rien &agrave; voir avec l&rsquo;intention. <br> La simulation le r&eacute;v&egrave;le en trois
+        secondes, sans rien casser.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> <span class="note"># Intention : ne viser que note_10, note_11 et note_12</span>
+<span class="invite">PS&gt;</span> $mauvais = Get-ChildItem $essai -Filter 'note_1*'
+<span class="invite">PS&gt;</span> $bon     = Get-ChildItem $essai -Filter 'note_1?.txt'
+
+<span class="invite">PS&gt;</span> "Filtre 'note_1*'     -&gt; $($mauvais.Count) fichier(s) : $($mauvais.Name -join ', ')" |
+          Tee-Object -FilePath $rapport -Append
+<span class="invite">PS&gt;</span> "Filtre 'note_1?.txt' -&gt; $($bon.Count) fichier(s) : $($bon.Name -join ', ')" |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="danger">Filtre 'note_1*'     -&gt; 4 fichier(s) : note_1.txt, note_10.txt, note_11.txt, note_12.txt</span>
+<span class="bon">Filtre 'note_1?.txt' -&gt; 3 fichier(s) : note_10.txt, note_11.txt, note_12.txt</span>
+
+<span class="invite">PS&gt;</span> $mauvais | Remove-Item -WhatIf   <span class="note"># 4 lignes : note_1.txt est de trop</span></pre>
+      </div>
+      <p class="exemple-note">
+        <code>*</code> remplace n&rsquo;importe quel nombre de caract&egrave;res, <br> y compris
+        aucun : <code>note_1*</code> attrape donc <code>note_1.txt</code>. <br>
+        <code>?</code> remplace exactement un caract&egrave;re, ce qui r&egrave;gle le probl&egrave;me.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>4 &middot; Compter et archiver avant d&rsquo;agir</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        La sortie de <code>-WhatIf</code> est &eacute;crite directement par l&rsquo;h&ocirc;te de la
+        console : <br> Ne comptez pas dessus pour un traitement automatique. <br> Pour
+        obtenir un chiffre fiable, interrogez la s&eacute;lection avec un
+        <code>Get-</code> avant de la passer &agrave; la commande destructive.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $cibles = Get-ChildItem $essai -Filter *.txt
+<span class="invite">PS&gt;</span> $csv    = Join-Path $bureau 'Atelier-WhatIf_Cibles.csv'
+
+<span class="invite">PS&gt;</span> "$($cibles.Count) fichier(s) seraient supprim&eacute;s, soit $([math]::Round(($cibles | Measure-Object Length -Sum).Sum / 1KB, 2)) Ko" |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="bon">12 fichier(s) seraient supprim&eacute;s, soit 0,11 Ko</span>
+
+<span class="invite">PS&gt;</span> <span class="note"># La liste exacte, archiv&eacute;e sur le Bureau avant toute action</span>
+<span class="invite">PS&gt;</span> $cibles | Select-Object Name, Length, LastWriteTime |
+              Export-Csv -Path $csv -NoTypeInformation -Encoding UTF8
+
+<span class="invite">PS&gt;</span> $cibles | Remove-Item -WhatIf   <span class="note"># 12 lignes, aucune suppression</span>
+<span class="invite">PS&gt;</span> "Inventaire archiv&eacute; : $csv" | Tee-Object -FilePath $rapport -Append
+
+<span class="bon">Inventaire archiv&eacute; : C:\Users\vous\Desktop\Atelier-WhatIf_Cibles.csv</span></pre>
+      </div>
+      <p class="exemple-note">
+        Ce CSV est votre preuve. <br> En intervention, il permet de dire ce qui
+        <em>allait</em> &ecirc;tre supprim&eacute;, <br> m&ecirc;me si vous d&eacute;cidez finalement de ne rien
+        faire.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>5 &middot; Simuler sur un service</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        <code>Restart-Service</code> supporte <code>-WhatIf</code>. <br> Le service
+        est choisi automatiquement : <br> Le spouleur d&rsquo;impression s&rsquo;il existe, sinon
+        le premier service en cours d&rsquo;ex&eacute;cution. <br> Aucun risque d&rsquo;erreur, quelle
+        que soit la machine.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $service = Get-Service -Name 'Spooler' -ErrorAction SilentlyContinue
+<span class="invite">PS&gt;</span> if (-not $service) {
+          $service = Get-Service | Where-Object { $_.Status -eq 'Running' } |
+                     Select-Object -First 1
+      }
+
+<span class="invite">PS&gt;</span> "Service retenu : $($service.Name) - &eacute;tat : $($service.Status)" |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="bon">Service retenu : Spooler - &eacute;tat : Running</span>
+
+<span class="invite">PS&gt;</span> Restart-Service -Name $service.Name -Force -WhatIf
+
+<span class="sim">WhatIf : Op&eacute;ration &laquo; Red&eacute;marrer le service &raquo; en cours sur la cible
+&laquo; Spouleur d'impression (Spooler) &raquo;.</span>
+
+<span class="invite">PS&gt;</span> <span class="note"># Qui tomberait en cascade avec -Force ?</span>
+<span class="invite">PS&gt;</span> $dep = Join-Path $bureau 'Atelier-WhatIf_Dependances.txt'
+<span class="invite">PS&gt;</span> $service.DependentServices |
+              Select-Object Name, Status, DisplayName |
+              Format-Table -AutoSize | Out-File $dep -Encoding UTF8
+<span class="invite">PS&gt;</span> "D&eacute;pendances export&eacute;es : $dep" | Tee-Object -FilePath $rapport -Append
+
+<span class="bon">D&eacute;pendances export&eacute;es : C:\Users\vous\Desktop\Atelier-WhatIf_Dependances.txt</span></pre>
+      </div>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>6 &middot; Une action r&eacute;p&eacute;t&eacute;e sur un parc</h3>
+        <span class="etiquette sans-risque">Sans risque</span>
+      </div>
+      <p class="exemple-note">
+        Le cas o&ugrave; <code>-WhatIf</code> devient vital : <br> Une erreur ne se paie plus
+        une fois, mais autant de fois qu&rsquo;il y a de postes. <br> Ici la boucle
+        travaille en local, sur le Bureau, sans aucun acc&egrave;s r&eacute;seau &mdash; <br> La
+        structure reste exactement celle d&rsquo;un d&eacute;ploiement r&eacute;el.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $postes = 'PC-SALLE-01','PC-SALLE-02','PC-SALLE-03'
+
+<span class="invite">PS&gt;</span> foreach ($p in $postes) {
+          $fiche = Join-Path $essai "rapport_$p.txt"
+          New-Item -Path $fiche -ItemType File -WhatIf
+      }
+
+<span class="sim">WhatIf : Op&eacute;ration &laquo; Cr&eacute;er un fichier &raquo; en cours sur la cible
+&laquo; Destination : ...\Atelier-WhatIf\rapport_PC-SALLE-01.txt &raquo;.
+WhatIf : Op&eacute;ration &laquo; Cr&eacute;er un fichier &raquo; en cours sur la cible
+&laquo; Destination : ...\Atelier-WhatIf\rapport_PC-SALLE-02.txt &raquo;.
+WhatIf : Op&eacute;ration &laquo; Cr&eacute;er un fichier &raquo; en cours sur la cible
+&laquo; Destination : ...\Atelier-WhatIf\rapport_PC-SALLE-03.txt &raquo;.</span>
+
+<span class="invite">PS&gt;</span> "Boucle simul&eacute;e sur $($postes.Count) poste(s)" |
+          Tee-Object -FilePath $rapport -Append</pre>
+      </div>
+      <p class="exemple-note">
+        Trois postes, trois lignes. <br> Si vous en comptez trente, votre liste
+        n&rsquo;est pas celle que vous croyiez. <br> En production, la m&ecirc;me boucle
+        porterait un <code>-ComputerName $p</code> &mdash; <br> Compter les lignes
+        resterait le seul contr&ocirc;le avant de lancer.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>7 &middot; Tout simuler d&rsquo;un coup</h3>
+        <span class="etiquette prudence">&Agrave; manier avec m&eacute;thode</span>
+      </div>
+      <p class="exemple-note">
+        <code>$WhatIfPreference</code> place la session enti&egrave;re en simulation. <br>
+        Toutes les commandes compatibles se comportent alors comme si
+        <code>-WhatIf</code> y &eacute;tait &eacute;crit. <br> Id&eacute;al pour tester un long script d&rsquo;un
+        seul tenant.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $WhatIfPreference = $true
+
+<span class="invite">PS&gt;</span> Remove-Item (Join-Path $essai 'note_2.txt')
+<span class="sim">WhatIf : Op&eacute;ration &laquo; Supprimer le fichier &raquo; en cours sur la cible
+&laquo; ...\Atelier-WhatIf\note_2.txt &raquo;.</span>
+
+<span class="invite">PS&gt;</span> "note_2.txt existe encore : $(Test-Path (Join-Path $essai 'note_2.txt'))" |
+          Tee-Object -FilePath $rapport -Append
+<span class="bon">note_2.txt existe encore : True</span>
+
+<span class="invite">PS&gt;</span> $WhatIfPreference = $false   <span class="danger"># NE PAS OUBLIER</span></pre>
+      </div>
+      <p class="exemple-note">
+        Remettre la variable &agrave; <code>$false</code> n&rsquo;est pas optionnel. <br> Oubli&eacute;e &agrave;
+        <code>$true</code>, elle fait &eacute;chouer silencieusement tout le reste de
+        votre travail : <br> Les commandes semblent r&eacute;ussir, mais aucune n&rsquo;agit.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>8 &middot; Forcer l&rsquo;ex&eacute;cution malgr&eacute; la pr&eacute;f&eacute;rence</h3>
+        <span class="etiquette danger">Supprime pour de vrai</span>
+      </div>
+      <p class="exemple-note">
+        Dans une session o&ugrave; <code>$WhatIfPreference</code> vaut <code>$true</code>,
+        on r&eacute;active une commande pr&eacute;cise avec <code>-WhatIf:$false</code>. Les
+        deux-points sont obligatoires. <br> Un seul fichier de l&rsquo;atelier est
+        r&eacute;ellement supprim&eacute; ici.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> $WhatIfPreference = $true
+<span class="invite">PS&gt;</span> $victime = Join-Path $essai 'note_3.txt'
+
+<span class="invite">PS&gt;</span> Remove-Item $victime -WhatIf:$false
+
+<span class="invite">PS&gt;</span> "note_3.txt existe encore : $(Test-Path $victime)" |
+          Tee-Object -FilePath $rapport -Append
+<span class="danger">note_3.txt existe encore : False</span>   <span class="note"># celui-l&agrave; est bien parti</span>
+
+<span class="invite">PS&gt;</span> $WhatIfPreference = $false
+<span class="invite">PS&gt;</span> "Fichiers restants : $((Get-ChildItem $essai).Count)" |
+          Tee-Object -FilePath $rapport -Append
+<span class="bon">Fichiers restants : 23</span></pre>
+      </div>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>9 &middot; &Eacute;crire sa propre fonction simulable</h3>
+        <span class="etiquette prudence">Simule, puis supprime</span>
+      </div>
+      <p class="exemple-note">
+        <code>-WhatIf</code> n&rsquo;est pas r&eacute;serv&eacute; &agrave; Microsoft. <br> Deux ajouts suffisent
+        pour l&rsquo;offrir &agrave; vos propres fonctions :
+        <code>SupportsShouldProcess</code> dans l&rsquo;attribut, puis un test
+        <code>$PSCmdlet.ShouldProcess()</code> autour de l&rsquo;action. <br> Les quatre
+        journaux cr&eacute;&eacute;s &agrave; l&rsquo;exercice&nbsp;1 sont dat&eacute;s de 40&nbsp;jours : ils seront
+        donc bien d&eacute;tect&eacute;s.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> function Remove-VieuxJournal {
+          [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+          param(
+              [Parameter(Mandatory = $true)][string]$Dossier,
+              [int]$JoursMax = 30
+          )
+
+          $limite = (Get-Date).AddDays(-$JoursMax)
+
+          Get-ChildItem -Path $Dossier -Filter *.log -ErrorAction SilentlyContinue |
+              Where-Object { $_.LastWriteTime -lt $limite } |
+              ForEach-Object {
+
+                  <span class="note"># La cible d'abord, l'action ensuite : cet ordre fait
+                  # la lisibilit&eacute; de la ligne &laquo; WhatIf : &raquo; affich&eacute;e.</span>
+                  if ($PSCmdlet.ShouldProcess($_.FullName, 'Supprimer le journal')) {
+                      Remove-Item $_.FullName -Force
+                      "Supprim&eacute; : $($_.Name)"
+                  }
+              }
+      }
+
+<span class="invite">PS&gt;</span> <span class="note"># 1. On regarde</span>
+<span class="invite">PS&gt;</span> Remove-VieuxJournal -Dossier $essai -WhatIf
+
+<span class="sim">WhatIf : Op&eacute;ration &laquo; Supprimer le journal &raquo; en cours sur la cible
+&laquo; ...\Atelier-WhatIf\journal_1.log &raquo;.</span>
+<span class="note">... 4 lignes au total</span>
+
+<span class="invite">PS&gt;</span> <span class="note"># 2. On agit, et on garde la trace sur le Bureau</span>
+<span class="invite">PS&gt;</span> Remove-VieuxJournal -Dossier $essai |
+          Tee-Object -FilePath $rapport -Append
+
+<span class="bon">Supprim&eacute; : journal_1.log
+Supprim&eacute; : journal_2.log
+Supprim&eacute; : journal_3.log
+Supprim&eacute; : journal_4.log</span></pre>
+      </div>
+      <p class="exemple-note">
+        Votre fonction h&eacute;rite gratuitement de <code>-WhatIf</code> <em>et</em> de
+        <code>-Confirm</code>. <br> Avec <code>ConfirmImpact = 'High'</code>, elle
+        demandera m&ecirc;me confirmation d&rsquo;elle-m&ecirc;me si la variable
+        <code>$ConfirmPreference</code> de la session le r&eacute;clame.
+      </p>
+    </div>
+
+    <div class="exemple">
+      <div class="exemple-tete">
+        <h3>10 &middot; Clore la s&eacute;ance et ranger</h3>
+        <span class="etiquette danger">Supprime pour de vrai</span>
+      </div>
+      <p class="exemple-note">
+        Le geste final, et l&rsquo;occasion d&rsquo;appliquer la m&eacute;thode une derni&egrave;re fois : <br>
+        On simule, on lit, puis on retire <code>-WhatIf</code>. <br> Seul le dossier
+        de travail dispara&icirc;t : vos quatre fichiers de r&eacute;sultats restent sur le
+        Bureau.
+      </p>
+      <div class="zone-code">
+        <button type="button" class="copier">Copier</button>
+        <pre class="console" tabindex="0"><span class="invite">PS&gt;</span> Remove-Item $essai -Recurse -Force -WhatIf   <span class="note"># on regarde</span>
+<span class="invite">PS&gt;</span> Remove-Item $essai -Recurse -Force            <span class="note"># on agit</span>
+
+<span class="invite">PS&gt;</span> "Dossier d'essai supprim&eacute; : $(-not (Test-Path $essai))" |
+          Tee-Object -FilePath $rapport -Append
+<span class="bon">Dossier d'essai supprim&eacute; : True</span>
+
+<span class="invite">PS&gt;</span> Stop-Transcript -ErrorAction SilentlyContinue | Out-Null
+
+<span class="invite">PS&gt;</span> <span class="note"># Ce qui reste sur votre Bureau :</span>
+<span class="invite">PS&gt;</span> Get-ChildItem $bureau -Filter 'Atelier-WhatIf_*' |
+              Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
+
+<span class="bon">Name                             Length LastWriteTime
+----                             ------ -------------
+Atelier-WhatIf_Catalogue.csv      14812 ...
+Atelier-WhatIf_Cibles.csv          1204 ...
+Atelier-WhatIf_Dependances.txt      386 ...
+Atelier-WhatIf_Rapport.txt          742 ...
+Atelier-WhatIf_Seance.txt          9631 ...
+Atelier-WhatIf_Support.txt          298 ...</span></pre>
+      </div>
+      <p class="exemple-note">
+        <code>Atelier-WhatIf_Seance.txt</code> <br> contient l&rsquo;int&eacute;gralit&eacute; de ce que
+        vous avez tap&eacute; et vu &agrave; l&rsquo;&eacute;cran, horodat&eacute;. <br> C&rsquo;est le document &agrave; joindre
+        &agrave; un compte rendu d&rsquo;intervention, ou &agrave; rendre en &eacute;valuation.
+      </p>
+    </div>
+
+    <div class="astuce">
+      <h3>Si vous reprenez l&rsquo;atelier plus tard</h3>
+      <p>
+        Les variables <code>$bureau</code>, <code>$essai</code> et
+        <code>$rapport</code> dispara&icirc;ssent &agrave; la fermeture de la console. <br>
+        Relancez simplement l&rsquo;exercice&nbsp;1 : <br> il recr&eacute;e le dossier et les
+        fichiers et reprend l&rsquo;enregistrement de la s&eacute;ance &agrave; la suite du
+        pr&eacute;c&eacute;dent gr&acirc;ce &agrave; <code>-Append</code>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    -WhatIf ET -Confirm
+    ============================================================ -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Le cousin</span>
+    <h2>-WhatIf et -Confirm, à ne pas confondre</h2>
+    <p>
+      Les deux viennent du même mécanisme, mais ils ne rendent pas le
+      même service. <br> Ils se complètent plus qu'ils ne se remplacent.
+    </p>
+
+    <div class="enroule-tableau">
+      <table>
+        <caption>Comparaison des deux garde-fous natifs de PowerShell.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Aspect</th>
+            <th scope="col"><code>-WhatIf</code></th>
+            <th scope="col"><code>-Confirm</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">La commande s'exécute ?</th>
+            <td class="non-cell">Jamais</td>
+            <td class="oui-cell">Oui, si vous répondez oui</td>
+          </tr>
+          <tr>
+            <th scope="row">Vous devez répondre ?</th>
+            <td>Non, aucune question</td>
+            <td>Oui, une question par élément</td>
+          </tr>
+          <tr>
+            <th scope="row">Utilisable dans un script automatisé ?</th>
+            <td class="oui-cell">Oui</td>
+            <td class="non-cell">Non, il bloque l'exécution</td>
+          </tr>
+          <tr>
+            <th scope="row">Sur 500 fichiers</th>
+            <td>500 lignes lisibles d'un coup</td>
+            <td>500 questions à la suite</td>
+          </tr>
+          <tr>
+            <th scope="row">Bon usage</th>
+            <td>Vérifier avant d'agir</td>
+            <td>Trier au cas par cas</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="astuce">
+      <h3>L'enchaînement que je vous recommande</h3>
+      <p>
+        On simule avec <code>-WhatIf</code> pour vérifier le périmètre. <br>
+        On corrige le filtre s'il le faut. <br> Puis on lance la commande
+        réelle. <br> <code>-Confirm</code> ne se justifie que lorsqu'on veut
+        trier élément par élément <br> — ce qui est rare, et pénible au-delà
+        d'une dizaine de cas.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    LIMITES
+    ============================================================ -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">Lucidité</span>
+    <h2>Ce que -WhatIf ne fait pas</h2>
+    <p>
+      Un garde-fou dont on surestime la portée devient un danger. <br>
+      Quatre limites à connaître avant de s'y fier.
+    </p>
+
+    <div class="grille">
+      <div class="carte non">
+        <h3>Il s'arrête aux programmes externes</h3>
+        <p>
+          <code>sfc</code>, <code>DISM</code>, <code>ipconfig</code>,
+          <code>robocopy</code>, <code>diskpart</code> : <br> Ce sont des
+          exécutables Windows, pas des cmdlets. <br> Ils ignorent
+          <code>-WhatIf</code> et s'exécutent normalement.
+        </p>
+      </div>
+      <div class="carte non">
+        <h3>Il dépend de la version</h3>
+        <p>
+          <code>Start-Process</code> ne le supporte pas en PowerShell 5.1,
+          mais le supporte à partir de PowerShell 6. Un script validé sur
+          un poste peut donc échouer sur un autre.
+        </p>
+      </div>
+      <div class="carte non">
+        <h3>Il ne descend pas dans le code appelé</h3>
+        <p>
+          Une fonction maison sans <code>SupportsShouldProcess</code>
+          ignore la simulation. <br> Les commandes qu'elle contient
+          s'exécuteront pour de bon, même appelée avec
+          <code>-WhatIf</code>.
+        </p>
+      </div>
+      <div class="carte non">
+        <h3>Il ne prédit pas les conséquences</h3>
+        <p>
+          Il annonce l'opération, pas son effet. Supprimer un fichier
+          verrouillé, arrêter un service dont dépend votre session :
+          la simulation ne vous dira pas ce qui se passera ensuite.
+        </p>
+      </div>
+    </div>
+
+    <div class="avertit">
+      <h3>Le test à faire dès qu'un doute apparaît</h3>
+      <p>
+        Une commande annoncée par <code>-WhatIf</code> mais qui n'affiche
+        rien, c'est souvent un filtre qui ne remonte aucun élément <br> — donc
+        une commande sans effet. <br> Vérifiez d'abord votre sélection avec un
+        <code>Get-</code> avant de conclure que tout va bien.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+    MÉMO
+    ============================================================ -->
+<section>
+  <div class="enveloppe">
+    <span class="chapeau">À retenir</span>
+    <h2>Le mémo de l'atelier</h2>
+
+    <div class="enroule-tableau">
+      <table>
+        <caption>À imprimer et garder près du clavier.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Situation</th>
+            <th scope="col">Le bon geste</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Commande qui supprime ou modifie</th>
+            <td>Ajouter <code>-WhatIf</code>, lire, puis décider</td>
+          </tr>
+          <tr>
+            <th scope="row">Doute sur le support</th>
+            <td><code>(Get-Command X).Parameters.ContainsKey('WhatIf')</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Script entier à tester</th>
+            <td><code>$WhatIfPreference = $true</code>, puis remettre à <code>$false</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Une commande à exécuter quand même</th>
+            <td><code>-WhatIf:$false</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Programme externe</th>
+            <td>Aucune simulation : relire la ligne à voix haute avant d'appuyer</td>
+          </tr>
+          <tr>
+            <th scope="row">Fonction que vous écrivez</th>
+            <td><code>SupportsShouldProcess</code> + <code>$PSCmdlet.ShouldProcess()</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Simulation muette</th>
+            <td>Vérifier le filtre avec un <code>Get-</code> : il ne sélectionne probablement rien</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="regle-or" style="margin-top:1.6rem">
+      <p>
+        <strong>Le réflexe à garder :</strong> <br> Une commande destructive
+        s'écrit toujours deux fois. <br> La première avec
+        <code>-WhatIf</code>, pour voir. <br> La seconde sans, pour faire. <br>
+        Entre les deux, on lit.
+      </p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="enveloppe">
+    <p><strong>Boîte à outils de maintenance — TSSR <script>document.write(new Date().getFullYear())</script></strong></p>
+    <p>Centre de formation MODE 83, Draguignan — Windows PowerShell 5.1 natif, sans prérequis.</p>
+    <p>Page pédagogique autonome. <br> Aucune donnée n'est enregistrée ni transmise, hors appel météo à votre demande.</p>
+  </div>
+</footer>
+
+<button type="button" class="retour-haut" id="retour-haut" aria-label="Revenir en haut de la page">
+  <span class="anneau" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </svg>
+</button>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================
+     THÈME CLAIR / SOMBRE
+     ========================================================== */
+  var html = document.documentElement;
+  var btnTheme = document.getElementById('bouton-theme');
+  var themeIco = document.getElementById('theme-ico');
+  var themeMot = document.getElementById('theme-mot');
+
+  function appliquerTheme(mode) {
+    html.setAttribute('data-theme', mode);
+    var clair = (mode === 'light');
+    btnTheme.setAttribute('aria-pressed', clair ? 'true' : 'false');
+    themeIco.textContent = clair ? '🌙' : '☀️';
+    themeMot.textContent = clair ? 'Mode sombre' : 'Mode clair';
+    try { localStorage.setItem('theme-whatif', mode); } catch (e) {}
+  }
+
+  var themeInitial = 'dark';
+  try {
+    var memo = localStorage.getItem('theme-whatif');
+    if (memo === 'light' || memo === 'dark') {
+      themeInitial = memo;
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      themeInitial = 'light';
+    }
+  } catch (e) {}
+  appliquerTheme(themeInitial);
+
+  btnTheme.addEventListener('click', function () {
+    appliquerTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ==========================================================
+     HORLOGE FRANÇAISE, SECONDES EN TEMPS RÉEL
+     ========================================================== */
+  var elDate = document.getElementById('horloge-date');
+  var elHeure = document.getElementById('horloge-heure');
+  var elSec = document.getElementById('horloge-sec');
+
+  var joursSem = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  var moisAn = ['janvier','février','mars','avril','mai','juin',
+                'juillet','août','septembre','octobre','novembre','décembre'];
+
+  function deuxChiffres(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function majHorloge() {
+    var d = new Date();
+    var court = window.innerWidth < 560;
+    if (court) {
+      elDate.textContent = deuxChiffres(d.getDate()) + '/' +
+                           deuxChiffres(d.getMonth() + 1) + '/' + d.getFullYear() + ' ';
+    } else {
+      elDate.textContent = joursSem[d.getDay()] + ' ' + d.getDate() + ' ' +
+                           moisAn[d.getMonth()] + ' ' + d.getFullYear() + ' ';
+    }
+    elHeure.textContent = deuxChiffres(d.getHours()) + ':' + deuxChiffres(d.getMinutes());
+    elSec.textContent = ':' + deuxChiffres(d.getSeconds());
+  }
+  majHorloge();
+  setInterval(majHorloge, 1000);
+  window.addEventListener('resize', majHorloge);
+
+  /* ==========================================================
+     MÉTÉO GÉOLOCALISÉE
+     ========================================================== */
+  var elMeteo = document.getElementById('meteo-texte');
+  var elMeteoIco = document.getElementById('meteo-ico');
+
+  var codesMeteo = {
+    0:  ['Ciel dégagé', '☀️', '🌙'],
+    1:  ['Plutôt dégagé', '🌤️', '🌙'],
+    2:  ['Partiellement nuageux', '⛅', '☁️'],
+    3:  ['Couvert', '☁️', '☁️'],
+    45: ['Brouillard', '🌫️', '🌫️'],
+    48: ['Brouillard givrant', '🌫️', '🌫️'],
+    51: ['Bruine légère', '🌦️', '🌧️'],
+    53: ['Bruine', '🌦️', '🌧️'],
+    55: ['Bruine dense', '🌧️', '🌧️'],
+    56: ['Bruine verglaçante', '🌧️', '🌧️'],
+    57: ['Bruine verglaçante', '🌧️', '🌧️'],
+    61: ['Pluie faible', '🌦️', '🌧️'],
+    63: ['Pluie', '🌧️', '🌧️'],
+    65: ['Forte pluie', '🌧️', '🌧️'],
+    66: ['Pluie verglaçante', '🌧️', '🌧️'],
+    67: ['Pluie verglaçante', '🌧️', '🌧️'],
+    71: ['Neige faible', '🌨️', '🌨️'],
+    73: ['Neige', '❄️', '❄️'],
+    75: ['Forte neige', '❄️', '❄️'],
+    77: ['Grains de neige', '🌨️', '🌨️'],
+    80: ['Averses', '🌦️', '🌧️'],
+    81: ['Averses', '🌧️', '🌧️'],
+    82: ['Fortes averses', '⛈️', '⛈️'],
+    85: ['Averses de neige', '🌨️', '🌨️'],
+    86: ['Averses de neige', '❄️', '❄️'],
+    95: ['Orage', '⛈️', '⛈️'],
+    96: ['Orage et grêle', '⛈️', '⛈️'],
+    99: ['Orage et grêle', '⛈️', '⛈️']
+  };
+
+  function afficherMeteo(ville, temp, code, jour) {
+    var d = codesMeteo[code] || ['Temps indéterminé', '🌡️', '🌡️'];
+    elMeteoIco.textContent = jour ? d[1] : d[2];
+    var t = Math.round(temp);
+    elMeteo.innerHTML = (ville ? ville + ' ' : '') + '<b>' + t + '\u00A0°C</b>';
+    elMeteo.setAttribute('title', d[0] + ' — ' + t + ' °C');
+  }
+
+  function chercherMeteo(lat, lon) {
+    elMeteo.textContent = 'Météo…';
+
+    var urlM = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
+               '&longitude=' + lon +
+               '&current=temperature_2m,weather_code,is_day&timezone=auto';
+
+    fetch(urlM)
+      .then(function (r) { if (!r.ok) { throw new Error('météo'); } return r.json(); })
+      .then(function (m) {
+        var c = m.current;
+        afficherMeteo('', c.temperature_2m, c.weather_code, c.is_day === 1);
+
+        var urlV = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+                   lat + '&longitude=' + lon + '&localityLanguage=fr';
+        return fetch(urlV)
+          .then(function (r) { return r.json(); })
+          .then(function (v) {
+            var ville = v.city || v.locality || v.principalSubdivision || '';
+            afficherMeteo(ville, c.temperature_2m, c.weather_code, c.is_day === 1);
+          })
+          .catch(function () { /* la température reste affichée sans la ville */ });
+      })
+      .catch(function () {
+        elMeteoIco.textContent = '📡';
+        elMeteo.textContent = 'Météo indisponible';
+      });
+  }
+
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        chercherMeteo(pos.coords.latitude.toFixed(3), pos.coords.longitude.toFixed(3));
+      },
+      function () {
+        elMeteoIco.textContent = '📍';
+        elMeteo.textContent = 'Position refusée';
+        elMeteo.setAttribute('title',
+          'Autorisez la localisation dans votre navigateur pour afficher la météo.');
+      },
+      { timeout: 9000, maximumAge: 900000, enableHighAccuracy: false }
+    );
+  } else {
+    elMeteoIco.textContent = '📍';
+    elMeteo.textContent = 'Localisation indisponible';
+  }
+
+  /* ==========================================================
+     BASCULE SIMULATION / RÉEL
+     ========================================================== */
+  var interrupteur = document.getElementById('interrupteur');
+  var etatMot = document.getElementById('etat-mot');
+  var consoleDemo = document.getElementById('console-demo');
+  var verdict = document.getElementById('verdict');
+
+  var vueSimulation =
+    '<span class="invite">PS&gt;</span> Get-ChildItem C:\\Rapports -Filter *.tmp | Remove-Item <span class="sim">-WhatIf</span>\n\n' +
+    '<span class="sim">WhatIf : Opération « Supprimer le fichier » en cours sur la\n' +
+    'cible « C:\\Rapports\\brouillon_01.tmp ».\n' +
+    'WhatIf : Opération « Supprimer le fichier » en cours sur la\n' +
+    'cible « C:\\Rapports\\brouillon_02.tmp ».\n' +
+    'WhatIf : Opération « Supprimer le fichier » en cours sur la\n' +
+    'cible « C:\\Rapports\\export_final.tmp ».</span>\n\n' +
+    '<span class="invite">PS&gt;</span> (Get-ChildItem C:\\Rapports).Count\n' +
+    '<span class="bon">47</span>   <span class="note"># inchangé</span>';
+
+  var vueReelle =
+    '<span class="invite">PS&gt;</span> Get-ChildItem C:\\Rapports -Filter *.tmp | Remove-Item\n\n' +
+    '<span class="note">(aucune sortie : PowerShell ne dit rien quand il réussit)</span>\n\n' +
+    '<span class="invite">PS&gt;</span> (Get-ChildItem C:\\Rapports).Count\n' +
+    '<span class="danger">44</span>   <span class="note"># trois fichiers ont disparu</span>\n\n' +
+    '<span class="invite">PS&gt;</span> <span class="note"># export_final.tmp était le rapport de la semaine.\n' +
+    '# Il n\'est pas dans la corbeille : Remove-Item ne l\'y met pas.</span>';
+
+  var texteSur =
+    '<b>Aucun fichier n\'a été touché.</b> PowerShell a listé les ' +
+    'suppressions qu\'il aurait faites, puis s\'est arrêté là. ' +
+    'Vous pouvez relancer la commande autant de fois que vous voulez.';
+
+  var texteRisque =
+    '<b>Trois fichiers supprimés, définitivement.</b> ' +
+    '<code>Remove-Item</code> ne passe pas par la corbeille. ' +
+    'Le filtre <code>*.tmp</code> a emporté un fichier qui n\'était ' +
+    'temporaire que par son extension.';
+
+  function majBascule(simulation) {
+    interrupteur.setAttribute('aria-pressed', simulation ? 'true' : 'false');
+    etatMot.textContent = simulation ? 'Simulation' : 'Réel';
+    consoleDemo.innerHTML = simulation ? vueSimulation : vueReelle;
+    verdict.className = 'verdict ' + (simulation ? 'sur' : 'risque');
+    verdict.innerHTML = simulation ? texteSur : texteRisque;
+  }
+  majBascule(true);
+
+  interrupteur.addEventListener('click', function () {
+    majBascule(interrupteur.getAttribute('aria-pressed') !== 'true');
+  });
+
+  /* ==========================================================
+     BOUTONS COPIER
+     ========================================================== */
+  Array.prototype.forEach.call(document.querySelectorAll('.copier'), function (btn) {
+    btn.addEventListener('click', function () {
+      var bloc = btn.parentNode.querySelector('pre');
+      if (!bloc) { return; }
+
+      var texte = bloc.innerText.replace(/^PS>\s?/gm, '');
+
+      var fini = function () {
+        var avant = btn.textContent;
+        btn.textContent = 'Copié';
+        btn.classList.add('fait');
+        setTimeout(function () {
+          btn.textContent = avant;
+          btn.classList.remove('fait');
+        }, 1800);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texte).then(fini, function () { fini(); });
+      } else {
+        var z = document.createElement('textarea');
+        z.value = texte;
+        z.style.position = 'fixed';
+        z.style.opacity = '0';
+        document.body.appendChild(z);
+        z.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(z);
+        fini();
+      }
+    });
+  });
+
+  /* ==========================================================
+     RETOUR HAUT DE PAGE
+     ========================================================== */
+  var btnHaut = document.getElementById('retour-haut');
+  var tic = false;
+
+  function majBouton() {
+    if (window.pageYOffset > 480) {
+      btnHaut.classList.add('visible');
+    } else {
+      btnHaut.classList.remove('visible');
+    }
+    tic = false;
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!tic) {
+      window.requestAnimationFrame(majBouton);
+      tic = true;
+    }
+  }, { passive: true });
+
+  btnHaut.addEventListener('click', function () {
+    var doux = !(window.matchMedia &&
+                 window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    window.scrollTo({ top: 0, behavior: doux ? 'smooth' : 'auto' });
+    var cible = document.querySelector('.saut-lien');
+    if (cible) { cible.focus({ preventScroll: true }); }
+  });
+
+  majBouton();
+})();
+</script>
+
+<!-- ============================================================
+     AJOUT NON DESTRUCTIF — ASCENSEUR PREMIUM ET BARRES DE DEFILEMENT
+     ------------------------------------------------------------
+     Tout ce qui suit s'ajoute au document sans modifier une seule
+     ligne du code precedent. Deux apports :
+
+       1. Une barre de defilement personnalisee, reprenant la palette
+          Obsidienne & Or en mode sombre et Parchemin & Bronze en mode
+          clair, elargie et contrastee pour les malvoyants. Elle
+          s'applique a la page entiere, aux blocs console et aux
+          tableaux.
+
+       2. Un bouton de retour en haut de page en forme d'ascenseur :
+          anneau de progression, cabine a portes coulissantes, rail
+          gradue, et remontee rapide avec acceleration puis freinage.
+
+     Le bouton d'origine reste dans le code, simplement masque par la
+     regle ci-dessous : rien n'est supprime, rien n'est reecrit.
+     ============================================================ -->
+
+<style id="ajout-ascenseur">
+
+/* ------------------------------------------------------------
+   1. BARRE DE DEFILEMENT DE LA PAGE
+   ------------------------------------------------------------
+   Deux syntaxes coexistent : la norme CSS (Firefox, navigateurs
+   recents) et la syntaxe WebKit (Chrome, Edge, Safari). Les deux
+   sont fournies pour couvrir tout le parc des postes de salle.
+   ------------------------------------------------------------ */
+
+html{
+  scrollbar-width: auto;
+  scrollbar-color: var(--or) var(--fond-2);
+}
+
+*{
+  scrollbar-width: thin;
+  scrollbar-color: var(--or-2) var(--fond-3);
+}
+
+/* Piste : le couloir dans lequel glisse le curseur */
+::-webkit-scrollbar{
+  width: 16px;
+  height: 16px;
+}
+::-webkit-scrollbar-track{
+  background: var(--fond-2);
+  border-left: 1px solid var(--bordure);
+}
+::-webkit-scrollbar-corner{
+  background: var(--fond-2);
+}
+
+/* Curseur : degrade reprenant les deux ors de la charte */
+::-webkit-scrollbar-thumb{
+  background: linear-gradient(180deg, var(--or) 0%, var(--or-2) 100%);
+  border: 3px solid var(--fond-2);
+  border-radius: 100px;
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover{
+  background: var(--or);
+  border-width: 2px;
+}
+::-webkit-scrollbar-thumb:active{
+  background: var(--encre);
+}
+
+/* Fleches de fin de course, discretes mais presentes */
+::-webkit-scrollbar-button:single-button{
+  background: var(--fond-2);
+  height: 14px;
+  border-left: 1px solid var(--bordure);
+}
+
+/* Blocs de code et tableaux : meme palette, barre plus fine */
+.console::-webkit-scrollbar,
+.enroule-tableau::-webkit-scrollbar,
+pre::-webkit-scrollbar{
+  width: 12px;
+  height: 12px;
+}
+.console::-webkit-scrollbar-track,
+.enroule-tableau::-webkit-scrollbar-track,
+pre::-webkit-scrollbar-track{
+  background: var(--fond-3);
+  border: 0;
+  border-radius: 100px;
+}
+.console::-webkit-scrollbar-thumb,
+.enroule-tableau::-webkit-scrollbar-thumb,
+pre::-webkit-scrollbar-thumb{
+  background: var(--or-2);
+  border: 2px solid var(--fond-3);
+  border-radius: 100px;
+  min-height: 36px;
+}
+.console::-webkit-scrollbar-thumb:hover,
+.enroule-tableau::-webkit-scrollbar-thumb:hover,
+pre::-webkit-scrollbar-thumb:hover{
+  background: var(--or);
+}
+
+/* Malvoyants : barre nettement plus large et bord franc */
+@media (prefers-contrast: more){
+  ::-webkit-scrollbar{
+    width: 22px;
+    height: 22px;
+  }
+  ::-webkit-scrollbar-thumb{
+    background: var(--or);
+    border: 2px solid var(--encre);
+  }
+  ::-webkit-scrollbar-track{
+    background: var(--fond);
+    border-left: 2px solid var(--encre);
+  }
+  html{ scrollbar-color: var(--or) var(--fond); }
+}
+
+/* ------------------------------------------------------------
+   2. JAUGE DE PROGRESSION EN HAUT DE PAGE
+   ------------------------------------------------------------
+   Un filet horizontal qui se remplit a mesure de la lecture. Il
+   indique la position dans la page la ou la barre laterale du
+   navigateur est parfois trop discrete a lire.
+   ------------------------------------------------------------ */
+
+#jauge-lecture{
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 5px;
+  width: 0%;
+  z-index: 140;
+  background: linear-gradient(90deg,
+              var(--or-2) 0%,
+              var(--or) 45%,
+              var(--ok) 100%);
+  box-shadow: 0 0 10px var(--voile);
+  transition: width .08s linear;
+  pointer-events: none;
+}
+@media (prefers-contrast: more){
+  #jauge-lecture{
+    height: 8px;
+    background: var(--or);
+    border-bottom: 2px solid var(--encre);
+  }
+}
+
+/* ------------------------------------------------------------
+   3. ASCENSEUR DE RETOUR EN HAUT DE PAGE
+   ------------------------------------------------------------ */
+
+/* Le bouton d'origine est conserve dans le code mais masque */
+.retour-haut{
+  display: none !important;
+}
+
+/* Rail : la gaine dans laquelle circule la cabine */
+#asc-rail{
+  position: fixed;
+  right: calc(clamp(.8rem, .4rem + 1.4vw, 1.9rem) + clamp(48px, 44px + 1.2vw, 60px) / 2 - 2px);
+  bottom: calc(clamp(.8rem, .4rem + 1.4vw, 1.9rem) + clamp(48px, 44px + 1.2vw, 60px));
+  width: 4px;
+  height: clamp(70px, 60px + 4vw, 116px);
+  z-index: 118;
+  border-radius: 100px;
+  background: linear-gradient(180deg,
+              var(--or) 0%,
+              var(--bordure-f) 100%);
+  opacity: 0;
+  transform: scaleY(.2);
+  transform-origin: bottom center;
+  transition: opacity .3s ease, transform .42s cubic-bezier(.22,1,.36,1);
+  pointer-events: none;
+}
+#asc-rail.asc-on{
+  opacity: .55;
+  transform: scaleY(1);
+}
+
+/* Graduations du rail, comme les etages d'une cage */
+#asc-rail::before,
+#asc-rail::after{
+  content: "";
+  position: absolute;
+  left: -5px;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--or);
+  opacity: .8;
+}
+#asc-rail::before{ top: 26%; }
+#asc-rail::after{ top: 62%; }
+
+/* Bouton : conteneur de l'anneau de progression */
+#ascenseur{
+  position: fixed;
+  right: clamp(.8rem, .4rem + 1.4vw, 1.9rem);
+  bottom: clamp(.8rem, .4rem + 1.4vw, 1.9rem);
+  z-index: 120;
+  width: clamp(48px, 44px + 1.2vw, 60px);
+  height: clamp(48px, 44px + 1.2vw, 60px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px) scale(.88);
+  transition: opacity .3s ease,
+              transform .42s cubic-bezier(.22,1,.36,1),
+              visibility .3s ease;
+}
+#ascenseur.asc-on{
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+#ascenseur:focus-visible{
+  outline: 3px solid var(--or);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+/* Anneau : degrade conique pilote par la variable --p */
+#ascenseur .asc-anneau{
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--or) calc(var(--p, 0) * 1%),
+                             var(--bordure) 0);
+  padding: 3px;
+  display: block;
+}
+
+/* Cabine : le carre arrondi qui monte et descend */
+#ascenseur .asc-cabine{
+  position: absolute;
+  inset: 4px;
+  border-radius: 34%;
+  background: var(--fond-2);
+  border: 2px solid var(--or);
+  box-shadow: var(--ombre);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: background .28s ease, transform .3s ease;
+}
+#ascenseur:hover .asc-cabine{
+  background: var(--fond-3);
+}
+#ascenseur:active .asc-cabine{
+  transform: scale(.93);
+}
+
+/* Fleche : le sens de marche */
+#ascenseur .asc-fleche{
+  width: 46%;
+  height: 46%;
+  color: var(--or);
+  display: block;
+  transition: transform .3s ease;
+  z-index: 2;
+}
+#ascenseur:hover .asc-fleche{
+  transform: translateY(-2px);
+}
+
+/* Portes : deux vantaux qui se ferment avant le depart */
+#ascenseur .asc-porte{
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background: var(--or);
+  z-index: 3;
+  transition: transform .22s cubic-bezier(.5,0,.75,0);
+}
+#ascenseur .asc-porte-g{
+  left: 0;
+  transform: translateX(-102%);
+  border-right: 1px solid var(--fond);
+}
+#ascenseur .asc-porte-d{
+  right: 0;
+  transform: translateX(102%);
+  border-left: 1px solid var(--fond);
+}
+#ascenseur.asc-ferme .asc-porte-g,
+#ascenseur.asc-ferme .asc-porte-d{
+  transform: translateX(0);
+}
+
+/* Cabine en mouvement : leger effet de montee */
+#ascenseur.asc-monte .asc-cabine{
+  transform: translateY(-3px);
+}
+
+/* Etage : le pourcentage lu, comme l'afficheur d'un ascenseur */
+#ascenseur .asc-etage{
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  background: var(--fond-2);
+  border: 1px solid var(--bordure);
+  border-left: 3px solid var(--or);
+  border-radius: 6px;
+  padding: .22rem .5rem;
+  font-family: var(--f-mono);
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--or);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+}
+#ascenseur:hover .asc-etage,
+#ascenseur:focus-visible .asc-etage{
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Malvoyants : contours francs, afficheur toujours visible */
+@media (prefers-contrast: more){
+  #ascenseur .asc-cabine{
+    border-width: 3px;
+    background: var(--fond);
+  }
+  #ascenseur .asc-anneau{
+    background: conic-gradient(var(--or) calc(var(--p, 0) * 1%),
+                               var(--encre-3) 0);
+    padding: 4px;
+  }
+  #ascenseur .asc-etage{
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+    border-width: 2px;
+    font-size: .8rem;
+  }
+  #asc-rail{ opacity: .9; }
+}
+
+/* Petits ecrans : afficheur masque, cabine conservee */
+@media (max-width: 340px){
+  #ascenseur{
+    width: 46px;
+    height: 46px;
+  }
+  #ascenseur .asc-etage{ display: none; }
+  #asc-rail{ height: 56px; }
+}
+
+/* Mouvement reduit : plus aucune animation, la fonction demeure */
+@media (prefers-reduced-motion: reduce){
+  #ascenseur,
+  #ascenseur .asc-cabine,
+  #ascenseur .asc-porte,
+  #ascenseur .asc-fleche,
+  #asc-rail,
+  #jauge-lecture{
+    transition: none !important;
+  }
+  #ascenseur .asc-porte{ display: none; }
+}
+
+/* Impression : aucun de ces elements ne doit apparaitre */
+@media print{
+  #ascenseur,
+  #asc-rail,
+  #jauge-lecture{ display: none !important; }
+}
+</style>
+
+<!-- Jauge de progression de lecture -->
+<div id="jauge-lecture" aria-hidden="true"></div>
+
+<!-- Rail de l'ascenseur -->
+<div id="asc-rail" aria-hidden="true"></div>
+
+<!-- Ascenseur de retour en haut de page -->
+<button type="button" id="ascenseur" aria-label="Remonter en haut de la page">
+  <span class="asc-anneau" aria-hidden="true"></span>
+  <span class="asc-cabine" aria-hidden="true">
+    <span class="asc-porte asc-porte-g"></span>
+    <span class="asc-porte asc-porte-d"></span>
+    <svg class="asc-fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20V5M5 12l7-7 7 7"/>
+    </svg>
+  </span>
+  <span class="asc-etage" id="asc-etage" aria-hidden="true">0 %</span>
+</button>
+
+<script>
+(function () {
+  'use strict';
+
+  var bouton = document.getElementById('ascenseur');
+  var rail   = document.getElementById('asc-rail');
+  var jauge  = document.getElementById('jauge-lecture');
+  var etage  = document.getElementById('asc-etage');
+
+  if (!bouton) { return; }
+
+  var enCours = false;
+  var tic = false;
+
+  /* --------------------------------------------------------
+     Position de lecture, exprimee en pourcentage
+     -------------------------------------------------------- */
+  function progression() {
+    var haut = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var total = Math.max(
+      document.documentElement.scrollHeight - window.innerHeight,
+      1
+    );
+    var p = (haut / total) * 100;
+    if (p < 0) { p = 0; }
+    if (p > 100) { p = 100; }
+    return { haut: haut, pourcent: p };
+  }
+
+  /* --------------------------------------------------------
+     Mise a jour de la jauge, de l'anneau et de l'afficheur
+     -------------------------------------------------------- */
+  function rafraichir() {
+    var e = progression();
+
+    jauge.style.width = e.pourcent.toFixed(2) + '%';
+    bouton.style.setProperty('--p', e.pourcent.toFixed(1));
+    etage.textContent = Math.round(e.pourcent) + ' %';
+
+    if (e.haut > 420) {
+      bouton.classList.add('asc-on');
+      rail.classList.add('asc-on');
+    } else {
+      bouton.classList.remove('asc-on');
+      rail.classList.remove('asc-on');
+    }
+
+    tic = false;
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!tic) {
+      window.requestAnimationFrame(rafraichir);
+      tic = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener('resize', rafraichir, { passive: true });
+
+  /* --------------------------------------------------------
+     Remontee : acceleration puis freinage, façon ascenseur
+     -------------------------------------------------------- */
+  function adoucir(t) {
+    // Courbe cubique : demarrage franc, arrivee en douceur
+    return t < 0.5
+      ? 4 * t * t * t
+      : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function remonter() {
+    var depart = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (depart <= 0 || enCours) { return; }
+
+    enCours = true;
+
+    // Duree proportionnelle a la distance, bornee pour rester rapide
+    var duree = Math.min(820, Math.max(380, depart * 0.32));
+    var debut = null;
+
+    function pas(horodatage) {
+      if (debut === null) { debut = horodatage; }
+      var avance = (horodatage - debut) / duree;
+      if (avance > 1) { avance = 1; }
+
+      window.scrollTo(0, Math.round(depart * (1 - adoucir(avance))));
+
+      if (avance < 1) {
+        window.requestAnimationFrame(pas);
+      } else {
+        window.scrollTo(0, 0);
+        arriver();
+      }
+    }
+
+    window.requestAnimationFrame(pas);
+  }
+
+  function arriver() {
+    bouton.classList.remove('asc-monte');
+    // Les portes se rouvrent une fois la cabine arrivee
+    window.setTimeout(function () {
+      bouton.classList.remove('asc-ferme');
+      enCours = false;
+      rafraichir();
+    }, 130);
+  }
+
+  bouton.addEventListener('click', function () {
+    var reduit = window.matchMedia &&
+                 window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduit) {
+      // Aucune animation : remontee immediate
+      window.scrollTo(0, 0);
+      rafraichir();
+      return;
+    }
+
+    if (enCours) { return; }
+
+    // Fermeture des portes, puis depart de la cabine
+    bouton.classList.add('asc-ferme', 'asc-monte');
+    window.setTimeout(remonter, 190);
+  });
+
+  /* --------------------------------------------------------
+     Apres la remontee, le focus revient sur le debut du
+     document : indispensable au clavier et aux lecteurs d'ecran
+     -------------------------------------------------------- */
+  bouton.addEventListener('keyup', function (evenement) {
+    if (evenement.key === 'Enter' || evenement.key === ' ') {
+      var cible = document.querySelector('.saut-lien');
+      if (cible) { cible.focus({ preventScroll: true }); }
+    }
+  });
+
+  rafraichir();
+})();
+</script>
+
+
+<!-- ============================================================
+     AJOUT NON DESTRUCTIF — HABILLAGE SONORE DE L'ASCENSEUR
+     ------------------------------------------------------------
+     Deux sons, et deux seulement :
+
+       1. AU DEPART, des l'instant du clic : une breve montee de
+          deux notes, evoquant la fermeture des portes.
+
+       2. A L'ARRIVEE, et uniquement une fois la page revenue tout
+          en haut : le carillon a deux tons d'un ascenseur qui
+          atteint son etage.
+
+     Le second son ne peut pas retentir avant l'arrivee. La
+     detection ne repose pas sur une duree estimee, qui serait
+     fausse des que la distance change, mais sur une SURVEILLANCE
+     REELLE de la position de defilement : le carillon n'est
+     declenche qu'au moment ou pageYOffset atteint zero. Si la
+     remontee est interrompue ou n'aboutit pas, un garde-fou de
+     quatre secondes annule la surveillance sans jouer le son.
+
+     Aucun fichier audio n'est telecharge : les deux sons sont
+     synthetises a la volee par l'API Web Audio, presente dans
+     tous les navigateurs modernes. Le contexte audio n'est cree
+     qu'au premier clic, ce qui respecte les regles de lecture
+     automatique des navigateurs.
+
+     Ce bloc n'ajoute aucun element visible et ne modifie aucune
+     ligne du code precedent.
+     ============================================================ -->
+
+<script>
+(function () {
+  'use strict';
+
+  var bouton = document.getElementById('ascenseur');
+  if (!bouton) { return; }
+
+  var contexteAudio = null;   // cree au premier clic, jamais avant
+  var surveillance = null;    // identifiant de la surveillance en cours
+  var enRoute = false;        // vrai entre le depart et l'arrivee
+
+  /* --------------------------------------------------------
+     Contexte audio : cree a la demande, puis reutilise.
+     Les navigateurs interdisent de le demarrer sans geste de
+     l'utilisateur ; le premier clic sur le bouton fait office
+     de geste et debloque la lecture.
+     -------------------------------------------------------- */
+  function contexte() {
+    if (!contexteAudio) {
+      var Fabrique = window.AudioContext || window.webkitAudioContext;
+      if (!Fabrique) { return null; }
+      try {
+        contexteAudio = new Fabrique();
+      } catch (e) {
+        return null;
+      }
+    }
+    if (contexteAudio.state === 'suspended') {
+      contexteAudio.resume();
+    }
+    return contexteAudio;
+  }
+
+  /* --------------------------------------------------------
+     Emission d'une note.
+       frequence   : hauteur de depart, en hertz
+       retard      : delai avant l'attaque, en secondes
+       duree       : longueur totale de la note, en secondes
+       volume      : amplitude maximale, de 0 a 1
+       forme       : sine, triangle, square ou sawtooth
+       frequenceFin: hauteur d'arrivee pour un glissando
+     -------------------------------------------------------- */
+  function note(frequence, retard, duree, volume, forme, frequenceFin) {
+    var a = contexte();
+    if (!a) { return; }
+
+    var oscillateur = a.createOscillator();
+    var gain = a.createGain();
+    var t = a.currentTime + retard;
+
+    oscillateur.type = forme || 'sine';
+    oscillateur.frequency.setValueAtTime(frequence, t);
+
+    if (frequenceFin) {
+      oscillateur.frequency.exponentialRampToValueAtTime(frequenceFin, t + duree);
+    }
+
+    // Attaque tres breve puis extinction exponentielle : timbre de cloche
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+
+    oscillateur.connect(gain);
+    gain.connect(a.destination);
+
+    oscillateur.start(t);
+    oscillateur.stop(t + duree + 0.03);
+  }
+
+  /* --------------------------------------------------------
+     Son de depart : un feutre grave, puis deux notes montantes.
+     Volontairement court et discret, il accompagne la fermeture
+     des portes sans couvrir la suite.
+     -------------------------------------------------------- */
+  function sonDepart() {
+    note(150, 0.00, 0.07, 0.050, 'sine');                 // feutre des portes
+    note(392, 0.02, 0.09, 0.055, 'triangle', 466);        // sol, legere montee
+    note(587, 0.10, 0.11, 0.045, 'triangle');             // re, note d'appel
+  }
+
+  /* --------------------------------------------------------
+     Son d'arrivee : le carillon a deux tons, mi puis do, avec
+     leurs harmoniques. Plus long et plus clair que le depart :
+     l'oreille distingue immediatement les deux moments.
+     -------------------------------------------------------- */
+  function sonArrivee() {
+    // Premier ton : mi de la sixieme octave
+    note(1318.5, 0.00, 0.70, 0.090, 'sine');
+    note(1976.0, 0.00, 0.40, 0.030, 'sine');   // harmonique de quinte
+
+    // Second ton : do, plus grave, apres un court intervalle
+    note(1046.5, 0.28, 0.90, 0.085, 'sine');
+    note(1568.0, 0.28, 0.50, 0.028, 'sine');   // harmonique de quinte
+  }
+
+  /* --------------------------------------------------------
+     Position verticale courante, tous navigateurs confondus
+     -------------------------------------------------------- */
+  function positionHaut() {
+    return window.pageYOffset ||
+           document.documentElement.scrollTop ||
+           document.body.scrollTop ||
+           0;
+  }
+
+  /* --------------------------------------------------------
+     Surveillance de l'arrivee.
+     Le carillon n'est joue qu'au moment precis ou la position
+     atteint zero. Aucune estimation de duree n'intervient, donc
+     aucun risque de sonner trop tot.
+     -------------------------------------------------------- */
+  function surveillerArrivee() {
+    var instantDepart = Date.now();
+
+    if (surveillance) { window.clearInterval(surveillance); }
+
+    surveillance = window.setInterval(function () {
+
+      // Arrivee confirmee : on sonne, puis on arrete la surveillance
+      if (positionHaut() <= 0) {
+        window.clearInterval(surveillance);
+        surveillance = null;
+        if (enRoute) {
+          enRoute = false;
+          sonArrivee();
+        }
+        return;
+      }
+
+      // Garde-fou : remontee interrompue ou impossible, on renonce
+      // en silence plutot que de sonner a contretemps
+      if (Date.now() - instantDepart > 4000) {
+        window.clearInterval(surveillance);
+        surveillance = null;
+        enRoute = false;
+      }
+    }, 40);
+  }
+
+  /* --------------------------------------------------------
+     Clic : ce gestionnaire s'ajoute a celui deja en place, il
+     ne le remplace pas. La remontee reste pilotee par le code
+     precedent ; ici on ne fait qu'habiller le trajet.
+     -------------------------------------------------------- */
+  bouton.addEventListener('click', function () {
+
+    // Debloque le son au premier geste de l'utilisateur
+    contexte();
+
+    // Le depart sonne toujours, immediatement
+    sonDepart();
+
+    // Deja tout en haut : rien a surveiller, aucun carillon
+    if (positionHaut() <= 0) { return; }
+
+    enRoute = true;
+    surveillerArrivee();
+  });
+
+  /* --------------------------------------------------------
+     Si l'utilisateur repart vers le bas avant l'arrivee, la
+     surveillance se poursuit : la remontee, elle, va jusqu'au
+     bout. Le carillon reste donc lie a l'arrivee reelle, jamais
+     a l'intention de depart.
+     -------------------------------------------------------- */
+})();
+</script>
+
+
+<!-- ============================================================
+     AJOUT NON DESTRUCTIF — RESPIRATION VERTICALE
+     ------------------------------------------------------------
+     Correction de deux defauts d'espacement, sans modifier une
+     seule ligne du code precedent :
+
+       1. Le premier bloc de la page demarrait trop pres du bas du
+          bandeau de navigation. Le halo du sceau, qui deborde de
+          9 % vers le haut, venait meme le fröler.
+
+       2. Le bas d'une section touchait presque le debut de la
+          suivante : le liseré de separation n'avait pas assez de
+          vide de part et d'autre pour jouer son role.
+
+     Methode : ces regles ne reecrivent rien, elles priment par
+     leur SPECIFICITE. « main section » vaut 0-0-2 la ou la regle
+     d'origine « section » ne vaut que 0-0-1. Aucun !important
+     n'est donc necessaire, et les regles d'origine restent
+     lisibles et actives pour tout ce qu'elles declarent d'autre.
+     ============================================================ -->
+
+<style id="ajout-respiration">
+
+/* ------------------------------------------------------------
+   1. ESPACEMENT GENERAL DES SECTIONS
+   ------------------------------------------------------------
+   La valeur d'origine culminait a 4,2 rem. Elle passe a 6,4 rem
+   sur grand ecran, tout en restant sobre sur mobile grace au
+   clamp : 3,6 rem au minimum, ce qui suffit sur un petit ecran
+   ou l'espace vertical est precieux.
+   ------------------------------------------------------------ */
+main section{
+  padding-top: clamp(3.6rem, 2.4rem + 4vw, 6.4rem);
+  padding-bottom: clamp(3.6rem, 2.4rem + 4vw, 6.4rem);
+}
+
+/* ------------------------------------------------------------
+   2. LE HEROS, SOUS LE BANDEAU
+   ------------------------------------------------------------
+   Marge haute plus genereuse encore : le bandeau est colle en
+   haut de l'ecran, il lui faut un vide franc en dessous pour ne
+   pas ecraser la premiere ligne.
+   ------------------------------------------------------------ */
+main section.heros{
+  padding-top: clamp(4rem, 2.6rem + 5vw, 7.2rem);
+  padding-bottom: clamp(4rem, 2.6rem + 4.5vw, 6.8rem);
+}
+
+/* ------------------------------------------------------------
+   3. RYTHME INTERNE DU HEROS
+   ------------------------------------------------------------ */
+
+/* L'etiquette de rubrique s'ecarte du titre qui la suit */
+.heros .chapeau{
+  margin-bottom: clamp(1.2rem, .9rem + .8vw, 1.9rem);
+}
+
+/* L'accroche se detache du titre */
+.heros h1{
+  margin-bottom: clamp(1rem, .8rem + .6vw, 1.6rem);
+}
+
+/* La regle d'or prend du champ, elle conclut le heros */
+.heros .regle-or{
+  margin-top: clamp(1.9rem, 1.3rem + 1.8vw, 3.2rem);
+}
+
+/* ------------------------------------------------------------
+   4. FIN DE SECTION
+   ------------------------------------------------------------
+   Le dernier element d'une section ne doit plus porter de marge
+   basse : c'est le remplissage de la section qui gere le vide,
+   et le cumul des deux creait un espacement irregulier d'une
+   section a l'autre.
+   ------------------------------------------------------------ */
+main section > .enveloppe > *:last-child{
+  margin-bottom: 0;
+}
+
+/* Le sceau flottant ne doit pas rogner le bas du heros */
+.heros .enveloppe::after{
+  content: "";
+  display: table;
+  clear: both;
+  height: 0;
+}
+
+/* ------------------------------------------------------------
+   5. LE LISERE DE SEPARATION
+   ------------------------------------------------------------
+   Il gagne en presence : legere lueur doree au centre, qui
+   s'estompe vers les bords. Visible dans les deux themes puisque
+   la couleur vient des variables de la charte.
+   ------------------------------------------------------------ */
+main section + section{
+  border-top-color: transparent;
+  background-image: linear-gradient(90deg,
+                    transparent 0%,
+                    var(--bordure) 18%,
+                    var(--or-2) 50%,
+                    var(--bordure) 82%,
+                    transparent 100%);
+  background-size: 100% var(--trait);
+  background-position: top center;
+  background-repeat: no-repeat;
+}
+
+/* Malvoyants : trait plein et franc, sans degrade */
+@media (prefers-contrast: more){
+  main section + section{
+    border-top-color: var(--encre-3);
+    background-image: none;
+  }
+}
+
+/* ------------------------------------------------------------
+   6. ANCRES ET NAVIGATION AU CLAVIER
+   ------------------------------------------------------------
+   Une cible atteinte par un lien interne ou par tabulation ne
+   doit jamais se retrouver cachee derriere le bandeau colle.
+   ------------------------------------------------------------ */
+html{
+  scroll-padding-top: 7rem;
+}
+
+/* ------------------------------------------------------------
+   7. PIED DE PAGE
+   ------------------------------------------------------------ */
+footer{
+  padding-top: clamp(2.6rem, 2rem + 2vw, 4rem);
+  padding-bottom: clamp(3rem, 2.2rem + 2.4vw, 4.6rem);
+}
+
+/* ------------------------------------------------------------
+   8. TRES PETITS ECRANS
+   ------------------------------------------------------------
+   Sous 340 px, on resserre : le clamp seul serait encore trop
+   genereux sur un ecran ou chaque ligne compte.
+   ------------------------------------------------------------ */
+@media (max-width: 340px){
+  main section{
+    padding-top: 2.6rem;
+    padding-bottom: 2.6rem;
+  }
+  main section.heros{
+    padding-top: 2.4rem;
+    padding-bottom: 2.8rem;
+  }
+  html{ scroll-padding-top: 5.4rem; }
+}
+</style>
+
+<!-- ============================================================
+     AJOUT ADDITIF — MODULE « TEMPS DE RÉALISATION »
+     ------------------------------------------------------------
+     Aucune ligne du document d'origine n'est modifiée ni supprimée.
+     Ce bloc, placé juste avant </body>, insère de lui-même un
+     bandeau chronomètre au-dessus de chacun des dix exercices.
+     Ondea Web Studio — Centre de formation MODE 83, Draguignan
+     ============================================================ -->
+<style>
+/* ---- Bandeau chronomètre ---------------------------------- */
+.chrono{
+  margin: 2.4rem 0 .9rem;
+  padding: 1rem 1.15rem 1.1rem;
+  border: var(--trait) solid var(--bordure);
+  border-left: 4px solid var(--or);
+  border-radius: var(--rayon);
+  background: var(--fond-2);
+  box-shadow: var(--ombre-s);
+}
+.chrono-tete{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem 1rem;
+  justify-content: space-between;
+}
+.chrono-intitule{
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-family: var(--f-corps);
+  font-weight: 700;
+  font-size: .84rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--or);
+  margin: 0;
+}
+.chrono-sablier{ font-size: 1.05rem; line-height: 1; }
+.chrono-cadran{
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.15rem);
+  line-height: 1;
+  color: var(--encre);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.chrono.en-cours .chrono-cadran{ color: var(--or); }
+.chrono.bientot .chrono-cadran{ color: var(--alerte); }
+.chrono.fini   .chrono-cadran{ color: var(--alerte); }
+
+.chrono-jauge{
+  position: relative;
+  height: 8px;
+  margin: .95rem 0 .9rem;
+  border-radius: 99px;
+  background: var(--fond-3);
+  overflow: hidden;
+}
+.chrono-barre{
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--or-2), var(--or));
+  transition: width 1s linear;
+}
+.chrono.bientot .chrono-barre,
+.chrono.fini .chrono-barre{ background: var(--alerte); }
+
+.chrono-actions{
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  align-items: center;
+}
+.chrono-bouton{
+  font-family: var(--f-corps);
+  font-size: .92rem;
+  font-weight: 700;
+  padding: .55rem 1.05rem;
+  border-radius: var(--rayon-s);
+  border: var(--trait) solid var(--bordure-f);
+  background: var(--fond-3);
+  color: var(--encre);
+  cursor: pointer;
+  transition: background var(--duree) ease, color var(--duree) ease,
+              border-color var(--duree) ease, transform var(--duree) ease;
+}
+.chrono-bouton:hover{ border-color: var(--or); color: var(--or); }
+.chrono-bouton:active{ transform: translateY(1px); }
+.chrono-bouton[disabled]{ opacity: .45; cursor: not-allowed; }
+.chrono-bouton[disabled]:hover{ border-color: var(--bordure-f); color: var(--encre); }
+.chrono-bouton.principal{
+  background: var(--or);
+  border-color: var(--or);
+  color: var(--fond);
+}
+.chrono-bouton.principal:hover{
+  background: var(--or-2);
+  border-color: var(--or-2);
+  color: var(--fond);
+}
+.chrono-reglage{
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-left: auto;
+  color: var(--encre-3);
+  font-size: .82rem;
+}
+.chrono-reglage .chrono-bouton{
+  padding: .3rem .6rem;
+  font-family: var(--f-mono);
+  font-size: .88rem;
+}
+.chrono-avis{
+  display: none;
+  margin: .95rem 0 0;
+  padding: .8rem 1rem;
+  border-radius: var(--rayon-s);
+  border: var(--trait) solid var(--alerte);
+  background: var(--voile);
+  color: var(--encre);
+  font-weight: 700;
+  line-height: 1.55;
+}
+.chrono.fini .chrono-avis{ display: block; }
+
+/* ---- Voile de fin de temps -------------------------------- */
+.voile-temps{
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pas);
+  background: rgba(0,0,0,.74);
+  backdrop-filter: blur(3px);
+}
+.voile-temps.visible{ display: flex; }
+.voile-boite{
+  width: min(560px, 100%);
+  padding: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
+  border: var(--trait) solid var(--or);
+  border-radius: var(--rayon);
+  background: var(--fond-2);
+  box-shadow: var(--ombre);
+  text-align: center;
+}
+.voile-boite .voile-ico{
+  font-size: 2.6rem;
+  line-height: 1;
+  display: block;
+  margin-bottom: .6rem;
+}
+.voile-boite h2{
+  font-family: var(--f-display);
+  color: var(--or);
+  margin: 0 0 .3rem;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+}
+.voile-exercice{
+  font-family: var(--f-mono);
+  font-size: .88rem;
+  color: var(--encre-3);
+  margin: 0 0 1.1rem;
+}
+.voile-message{
+  font-size: clamp(1.05rem, .98rem + .4vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--encre);
+  margin: 0 0 1.5rem;
+}
+@media (prefers-reduced-motion: no-preference){
+  .voile-temps.visible .voile-boite{ animation: chrono-apparition .28s ease-out; }
+  .chrono.fini{ animation: chrono-pulsation 1s ease-in-out 3; }
+}
+@keyframes chrono-apparition{
+  from{ opacity: 0; transform: translateY(14px) scale(.97); }
+  to{ opacity: 1; transform: none; }
+}
+@keyframes chrono-pulsation{
+  0%,100%{ border-left-color: var(--or); }
+  50%{ border-left-color: var(--alerte); }
+}
+@media (max-width: 520px){
+  .chrono-reglage{ margin-left: 0; width: 100%; }
+  .chrono-actions .chrono-bouton{ flex: 1 1 auto; }
+}
+@media print{
+  .chrono-actions, .chrono-jauge, .voile-temps{ display: none !important; }
+}
+</style>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---- Durées conseillées, en minutes, par numéro d'exercice ---- */
+  var DUREES = {
+    1: 10, 2: 6, 3: 8, 4: 10, 5: 8,
+    6: 8, 7: 10, 8: 8, 9: 12, 10: 6
+  };
+
+  var MESSAGE = 'Temps écoulé pour cet exercice, passons ensemble à la correction maintenant';
+
+  /* ---- Voile commun --------------------------------------------- */
+  var voile = document.createElement('div');
+  voile.className = 'voile-temps';
+  voile.setAttribute('role', 'alertdialog');
+  voile.setAttribute('aria-modal', 'true');
+  voile.setAttribute('aria-labelledby', 'voile-titre');
+  voile.setAttribute('aria-describedby', 'voile-texte');
+  voile.innerHTML =
+    '<div class="voile-boite">' +
+      '<span class="voile-ico" aria-hidden="true">\u23F0</span>' +
+      '<h2 id="voile-titre">Temps \u00E9coul\u00E9</h2>' +
+      '<p class="voile-exercice" id="voile-exercice"></p>' +
+      '<p class="voile-message" id="voile-texte">' + MESSAGE + '</p>' +
+      '<button type="button" class="chrono-bouton principal" id="voile-fermer">' +
+        'Arr\u00EAter la sonnerie et fermer' +
+      '</button>' +
+    '</div>';
+  document.body.appendChild(voile);
+
+  var voileExercice = voile.querySelector('#voile-exercice');
+  var voileFermer   = voile.querySelector('#voile-fermer');
+
+  /* ---- Sonnerie très audible (Web Audio, sans fichier externe) --- */
+  var audio = null;
+  var sonnerieId = null;
+
+  function contexteAudio(){
+    if (!audio){
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { audio = new C(); } catch (e) { return null; }
+    }
+    if (audio.state === 'suspended'){ try { audio.resume(); } catch (e) {} }
+    return audio;
+  }
+
+  function bip(depart, duree, freq, volume){
+    var a = contexteAudio();
+    if (!a) return;
+    var t = a.currentTime + depart;
+
+    var gain = a.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+    gain.gain.setValueAtTime(volume, t + duree - 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+    gain.connect(a.destination);
+
+    var o1 = a.createOscillator();
+    o1.type = 'square';
+    o1.frequency.setValueAtTime(freq, t);
+    o1.connect(gain);
+
+    var o2 = a.createOscillator();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(freq * 1.5, t);
+    o2.connect(gain);
+
+    o1.start(t); o1.stop(t + duree);
+    o2.start(t); o2.stop(t + duree);
+  }
+
+  function salveDAlerte(){
+    /* trois doubles sonneries stridentes, montantes */
+    bip(0.00, 0.22, 880,  0.85);
+    bip(0.26, 0.22, 1175, 0.85);
+    bip(0.58, 0.22, 880,  0.85);
+    bip(0.84, 0.22, 1175, 0.85);
+    bip(1.16, 0.45, 1568, 0.90);
+    if (navigator.vibrate){ try { navigator.vibrate([300,120,300,120,600]); } catch (e) {} }
+  }
+
+  function demarrerSonnerie(){
+    salveDAlerte();
+    arreterSonnerie(true);
+    sonnerieId = window.setInterval(salveDAlerte, 2000);
+    /* coupure de sécurité au bout de 40 secondes */
+    window.setTimeout(function(){ arreterSonnerie(); }, 40000);
+  }
+
+  function arreterSonnerie(silencieux){
+    if (sonnerieId){ window.clearInterval(sonnerieId); sonnerieId = null; }
+    if (!silencieux && audio){
+      try { audio.close(); } catch (e) {}
+      audio = null;
+    }
+  }
+
+  function annoncerAVoix(){
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var voix = new SpeechSynthesisUtterance(MESSAGE);
+      voix.lang = 'fr-FR';
+      voix.rate = 0.98;
+      voix.volume = 1;
+      window.setTimeout(function(){ window.speechSynthesis.speak(voix); }, 1800);
+    } catch (e) {}
+  }
+
+  function ouvrirVoile(intitule){
+    voileExercice.textContent = intitule;
+    voile.classList.add('visible');
+    voileFermer.focus();
+  }
+
+  function fermerVoile(){
+    voile.classList.remove('visible');
+    arreterSonnerie();
+    if ('speechSynthesis' in window){ try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  voileFermer.addEventListener('click', fermerVoile);
+  voile.addEventListener('click', function(ev){ if (ev.target === voile){ fermerVoile(); } });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape' && voile.classList.contains('visible')){ fermerVoile(); }
+  });
+
+  /* ---- Mise en forme mm:ss -------------------------------------- */
+  function afficher(secondes){
+    var m = Math.floor(secondes / 60);
+    var s = secondes % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function libelleDuree(minutes){
+    return minutes + ' minute' + (minutes > 1 ? 's' : '');
+  }
+
+  /* ---- Construction d'un bandeau -------------------------------- */
+  function construire(exemple, numero, intitule){
+    var minutes = DUREES[numero] || 8;
+    var total   = minutes * 60;
+    var restant = total;
+    var tic     = null;
+    var enMarche = false;
+
+    var bloc = document.createElement('div');
+    bloc.className = 'chrono';
+    bloc.setAttribute('data-exercice', String(numero));
+    bloc.innerHTML =
+      '<div class="chrono-tete">' +
+        '<p class="chrono-intitule">' +
+          '<span class="chrono-sablier" aria-hidden="true">\u23F3</span>' +
+          '<span>Temps de r\u00E9alisation conseill\u00E9 \u00B7 <span class="chrono-duree">' +
+            libelleDuree(minutes) + '</span></span>' +
+        '</p>' +
+        '<span class="chrono-cadran" role="timer" aria-live="off">' + afficher(total) + '</span>' +
+      '</div>' +
+      '<div class="chrono-jauge" role="presentation"><span class="chrono-barre"></span></div>' +
+      '<div class="chrono-actions">' +
+        '<button type="button" class="chrono-bouton principal chrono-lancer">' +
+          'D\u00E9marrer le d\u00E9compte</button>' +
+        '<button type="button" class="chrono-bouton chrono-pause" disabled>Pause</button>' +
+        '<button type="button" class="chrono-bouton chrono-remise" disabled>R\u00E9initialiser</button>' +
+        '<span class="chrono-reglage">' +
+          '<button type="button" class="chrono-bouton chrono-moins" aria-label="Retirer une minute">\u2212\u202F1\u202Fmin</button>' +
+          '<button type="button" class="chrono-bouton chrono-plus" aria-label="Ajouter une minute">+\u202F1\u202Fmin</button>' +
+        '</span>' +
+      '</div>' +
+      '<p class="chrono-avis" role="status" aria-live="assertive"></p>';
+
+    var cadran = bloc.querySelector('.chrono-cadran');
+    var barre  = bloc.querySelector('.chrono-barre');
+    var duree  = bloc.querySelector('.chrono-duree');
+    var avis   = bloc.querySelector('.chrono-avis');
+    var bLance = bloc.querySelector('.chrono-lancer');
+    var bPause = bloc.querySelector('.chrono-pause');
+    var bRemise= bloc.querySelector('.chrono-remise');
+    var bMoins = bloc.querySelector('.chrono-moins');
+    var bPlus  = bloc.querySelector('.chrono-plus');
+
+    function peindre(){
+      cadran.textContent = afficher(Math.max(0, restant));
+      barre.style.width = (total > 0 ? Math.max(0, restant) / total * 100 : 0) + '%';
+      bloc.classList.toggle('bientot', enMarche && restant <= 60 && restant > 0);
+    }
+
+    function terminer(){
+      window.clearInterval(tic); tic = null;
+      enMarche = false;
+      restant = 0;
+      bloc.classList.remove('en-cours', 'bientot');
+      bloc.classList.add('fini');
+      peindre();
+      avis.textContent = MESSAGE;
+      bLance.disabled = true;
+      bPause.disabled = true;
+      bRemise.disabled = false;
+      demarrerSonnerie();
+      annoncerAVoix();
+      ouvrirVoile(intitule);
+    }
+
+    function battre(){
+      restant -= 1;
+      if (restant <= 0){ terminer(); return; }
+      peindre();
+    }
+
+    bLance.addEventListener('click', function(){
+      if (enMarche) return;
+      contexteAudio();               /* déblocage audio au geste utilisateur */
+      enMarche = true;
+      bloc.classList.add('en-cours');
+      bloc.classList.remove('fini');
+      avis.textContent = '';
+      bLance.disabled = true;
+      bPause.disabled = false;
+      bRemise.disabled = false;
+      bMoins.disabled = true;
+      bPlus.disabled  = true;
+      tic = window.setInterval(battre, 1000);
+      peindre();
+    });
+
+    bPause.addEventListener('click', function(){
+      if (enMarche){
+        window.clearInterval(tic); tic = null;
+        enMarche = false;
+        bloc.classList.remove('en-cours', 'bientot');
+        bPause.textContent = 'Reprendre';
+        bLance.disabled = true;
+      } else {
+        enMarche = true;
+        bloc.classList.add('en-cours');
+        bPause.textContent = 'Pause';
+        tic = window.setInterval(battre, 1000);
+      }
+      peindre();
+    });
+
+    bRemise.addEventListener('click', function(){
+      window.clearInterval(tic); tic = null;
+      enMarche = false;
+      restant = total;
+      bloc.classList.remove('en-cours', 'bientot', 'fini');
+      avis.textContent = '';
+      bPause.textContent = 'Pause';
+      bLance.disabled = false;
+      bPause.disabled = true;
+      bRemise.disabled = true;
+      bMoins.disabled = false;
+      bPlus.disabled  = false;
+      peindre();
+    });
+
+    function regler(delta){
+      if (enMarche) return;
+      minutes = Math.min(60, Math.max(1, minutes + delta));
+      total = minutes * 60;
+      restant = total;
+      duree.textContent = libelleDuree(minutes);
+      peindre();
+    }
+    bMoins.addEventListener('click', function(){ regler(-1); });
+    bPlus.addEventListener('click',  function(){ regler(1); });
+
+    peindre();
+    exemple.parentNode.insertBefore(bloc, exemple);
+  }
+
+  /* ---- Repérage des dix exercices numérotés --------------------- */
+  function installer(){
+    var exemples = document.querySelectorAll('.exemple');
+    Array.prototype.forEach.call(exemples, function(exemple){
+      var titre = exemple.querySelector('.exemple-tete h3');
+      if (!titre) return;
+      var texte = (titre.textContent || '').trim();
+      var trouve = texte.match(/^(\d{1,2})\s*[·.\-]/);
+      if (!trouve) return;
+      var numero = parseInt(trouve[1], 10);
+      if (!(numero >= 1 && numero <= 10)) return;
+      construire(exemple, numero, 'Exercice ' + texte);
+    });
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', installer);
+  } else {
+    installer();
+  }
+})();
+</script>
+
+</body>
+</html>
